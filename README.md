@@ -135,7 +135,7 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 | Diashow aus `/sdcard/Pictures/Uhr`, neues Bild alle 5 Minuten | erledigt |
 | Leiser / Lauter: Bild zurück / vor | erledigt |
 | Mittlere Taste: volle oder automatische Helligkeit | erledigt |
-| Mittlere Taste doppelt: schlanke Uhr oben links oder große Uhr aus Glas, die das Bild dahinter bricht (AGSL-Shader) | erledigt |
+| Mittlere Taste doppelt: schlanke Uhr oben links oder große Uhr aus Glas im Stil von Apples "Liquid Glass" (AGSL-Shader) | erledigt |
 | Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | erledigt |
 | Startet nach dem Boot von selbst | erledigt |
 
@@ -159,5 +159,6 @@ Die letzte Zeile macht die App zum Startbildschirm. An die Android-Einstellungen
 - XDA-Thread [Xiaomi Mi Smart Clock - Development guide, GSI](https://xdaforums.com/t/xiaomi-mi-smart-clock-development-guide-gsi.4629771/)
 - [LineageOS](https://lineageos.org/) und [Phh-Treble](https://github.com/phhusson/treble_experimentations): Grundlage des GSI
 - [postmarketOS-Wiki zur X04G](https://wiki.postmarketos.org/wiki/Xiaomi_Mi_Smart_Clock_(xiaomi-x04g)): Hardware-Details
+- [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Vorbild für die Lichtbrechung am Glasrand
 
 Dies ist ein privates Bastelprojekt ohne Verbindung zu Xiaomi oder Google.
