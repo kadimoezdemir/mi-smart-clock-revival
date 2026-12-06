@@ -1,0 +1,73 @@
+package dev.clockrevival.kiosk
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Wechselt die Bilder von selbst und auf Tastendruck. Geladen wird im Hintergrund,
+ * [onPhoto] läuft im Haupt-Thread und bekommt null, wenn es kein Bild gibt.
+ */
+class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -> Unit) {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val loader = Executors.newSingleThreadExecutor()
+    private val waiting = AtomicInteger()
+    private val autoAdvance = Runnable { next() }
+
+    /** Nur im Lade-Thread benutzen. */
+    private var current: File? = null
+
+    fun next() = show(folder::after)
+
+    fun previous() = show(folder::before)
+
+    fun pause() = mainHandler.removeCallbacks(autoAdvance)
+
+    fun close() {
+        pause()
+        loader.shutdown()
+    }
+
+    private fun show(pick: (File?) -> File?) {
+        // Nach einem Tastendruck bleibt das Bild wieder die volle Zeit stehen.
+        mainHandler.removeCallbacks(autoAdvance)
+        mainHandler.postDelayed(autoAdvance, INTERVAL_MS)
+
+        waiting.incrementAndGet()
+        loader.execute {
+            val newerRequest = waiting.decrementAndGet() > 0
+            if (newerRequest) {
+                // Bei schnellem Drücken nur weiterzählen, geladen wird erst das letzte Bild.
+                current = pick(current)
+            } else {
+                val photo = loadNext(pick)
+                mainHandler.post { onPhoto(photo) }
+            }
+        }
+    }
+
+    private fun loadNext(pick: (File?) -> File?): Photo? {
+        repeat(MAX_BROKEN_FILES) {
+            val file = pick(current) ?: return null
+            current = file
+            try {
+                return Photo.load(file)
+            } catch (e: IOException) {
+                Log.w(TAG, "Bild übersprungen: ${file.name}", e)
+            }
+        }
+        return null
+    }
+
+    private companion object {
+        const val TAG = "Kiosk"
+        const val MAX_BROKEN_FILES = 10
+        val INTERVAL_MS = TimeUnit.MINUTES.toMillis(5)
+    }
+}
