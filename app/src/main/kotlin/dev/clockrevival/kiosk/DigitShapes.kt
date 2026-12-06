@@ -3,7 +3,10 @@ package dev.clockrevival.kiosk
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.RectF
+import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  * Ziffern als Linien, die überall gleich dick gezeichnet werden. Eine normale Schrift in die Länge
@@ -55,43 +58,119 @@ class DigitShapes(
         return result
     }
 
-    private fun colon() = listOf(0.28f, 0.72f).map { y ->
+    private fun colon() = listOf(0.287f, 0.713f).map { y ->
         Path().apply { addCircle(dot, (h + stroke) * y, dot - rounding, Path.Direction.CW) }
     }
 
     private fun digit(char: Char): Pair<List<Path>, Float> {
+        polygons(char)?.let { (polygons, width) -> return polygons.map(::shrunk) to width }
         val width = if (char == '1') w * 0.6f else w
         val outlines = lines(char).map { line ->
             line.offset(end, end)
             Path().also {
                 linePaint.getFillPath(line, it)
-                if (char in "14") it.op(box(width), Path.Op.INTERSECT)
+                if (char == '1') it.op(box(width), Path.Op.INTERSECT)
             }
         }
         return outlines to width + stroke
     }
 
-    /** Schräge Striche von 1 und 4 laufen zu weit und werden hiermit bündig abgeschnitten. */
+    /** Die Fahne der 1 ragt oben etwas heraus und wird hiermit bündig abgeschnitten. */
     private fun box(width: Float) = Path().apply {
         addRect(rounding, rounding, width + stroke - rounding, h + stroke - rounding, Path.Direction.CW)
+    }
+
+    /** Ziffern mit schrägen Strichen: Ecken im Uhrzeigersinn, dazu die Breite. Null, wenn [lines] zuständig ist. */
+    private fun polygons(char: Char): Pair<List<List<PointF>>, Float>? {
+        val s = stroke
+        val bottom = h + s
+        return when (char) {
+            '1' -> {
+                if (heavy) return null
+                val flag = s * 0.6f + w * 0.225f
+                listOf(
+                    polygon(
+                        flag, 0f, flag + s, 0f, flag + s, bottom, flag, bottom,
+                        flag, s, 0f, s + flag * 0.79f, 0f, flag,
+                    ),
+                ) to flag + s
+            }
+            '4' -> {
+                val width = w + s * 1.2f
+                val stemRight = width - s * 0.6f
+                val stemLeft = stemRight - s * 0.96f
+                val barTop = bottom * 0.726f
+                val barBottom = barTop + s * 0.93f
+                val slopeEnd = barTop + s * 0.2f
+                val holeTop = s * 1.45f
+                // Außen- und Innenkante des schrägen Strichs sind parallel.
+                val thickness = s * 0.92f
+                val topLeft = (stemLeft - thickness) / (1 - holeTop / slopeEnd)
+                fun slope(y: Float) = topLeft * (1 - y / slopeEnd)
+                listOf(
+                    polygon(
+                        topLeft, 0f, stemRight, 0f, stemRight, holeTop, stemLeft, holeTop,
+                        slope(barBottom) + thickness, barBottom, 0f, barBottom, 0f, slopeEnd,
+                    ),
+                    polygon(stemLeft, 0f, stemRight, 0f, stemRight, bottom, stemLeft, bottom),
+                    polygon(0f, barTop, width, barTop, width, barBottom, 0f, barBottom),
+                ) to width
+            }
+            '7' -> {
+                val width = w + s
+                val bar = s * 0.94f
+                val foot = width * 0.18f
+                listOf(
+                    polygon(
+                        0f, 0f, width, 0f, width, bar, foot + s * 1.03f, bottom,
+                        foot, bottom, width - s * 1.08f, bar, 0f, bar,
+                    ),
+                ) to width
+            }
+            else -> null
+        }
+    }
+
+    private fun polygon(vararg xy: Float) = xy.toList().chunked(2) { (x, y) -> PointF(x, y) }
+
+    /** Alle Kanten um [rounding] nach innen geschoben. */
+    private fun shrunk(corners: List<PointF>): Path {
+        val path = Path()
+        corners.forEachIndexed { i, corner ->
+            val before = corners[(i + corners.size - 1) % corners.size]
+            val after = corners[(i + 1) % corners.size]
+            val length1 = hypot(corner.x - before.x, corner.y - before.y)
+            val length2 = hypot(after.x - corner.x, after.y - corner.y)
+            val dx1 = (corner.x - before.x) / length1
+            val dy1 = (corner.y - before.y) / length1
+            val dx2 = (after.x - corner.x) / length2
+            val dy2 = (after.y - corner.y) / length2
+            // Der Punkt, der von beiden Kanten den Abstand rounding hat.
+            val scale = rounding / (1 + dx1 * dx2 + dy1 * dy2)
+            val x = corner.x - (dy1 + dy2) * scale
+            val y = corner.y + (dx1 + dx2) * scale
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        return path.apply { close() }
     }
 
     private fun lines(char: Char): List<Path> = when (char) {
         '0' -> listOf(loop(0f, h))
         '1' -> listOf(
             line { moveTo(w * 0.6f, -tip); lineTo(w * 0.6f, h + tip) },
-            if (heavy) line {
+            line {
                 moveTo(-tip, h * 0.2f)
                 cubicTo(w * 0.25f, h * 0.2f, w * 0.5f, h * 0.14f, w * 0.56f, -tip)
-            } else line { moveTo(-tip, h * 0.17f); lineTo(w * 0.6f, h * 0.035f) },
+            },
         )
         '2' -> listOf(
             line {
                 moveTo(0f, h * 0.28f)
                 lineTo(0f, r)
                 arch(0f)
-                lineTo(w, h * 0.2f)
-                cubicTo(w, h * 0.45f, w * 0.1f, h * 0.68f, 0f, h)
+                lineTo(w, max(r, h * 0.2f))
+                quadTo(w, h * 0.38f, w * 0.7f, h * 0.566f)
+                lineTo(0f, h)
             },
             line { moveTo(-tip, h); lineTo(w + tip, h) },
         )
@@ -110,11 +189,6 @@ class DigitShapes(
                 bowl(h)
                 lineTo(0f, h * 0.76f)
             },
-        )
-        '4' -> listOf(
-            line { moveTo(w * 0.74f, -tip); lineTo(w * 0.74f, h + tip) },
-            line { moveTo(w * 0.8f, -h * 0.2f); lineTo(0f, h * 0.74f) },
-            line { moveTo(-tip, h * 0.74f); lineTo(w + tip, h * 0.74f) },
         )
         '5' -> listOf(
             line { moveTo(-tip, 0f); lineTo(w * 0.94f + tip, 0f) },
@@ -136,11 +210,7 @@ class DigitShapes(
                 lineTo(w, h * 0.25f)
             },
         )
-        '7' -> listOf(
-            line { moveTo(-tip, 0f); lineTo(w + tip, 0f) },
-            line { moveTo(w, 0f); cubicTo(w * 0.9f, h * 0.32f, w * 0.3f, h * 0.5f, w * 0.28f, h + tip) },
-        )
-        '8' -> listOf(loop(0f, h * 0.47f), loop(h * 0.47f, h))
+        '8' -> listOf(loop(0f, h * 0.47f, inset = w * 0.03f), loop(h * 0.47f, h))
         '9' -> lines('6').onEach {
             it.transform(Matrix().apply { setRotate(180f, w / 2, h / 2) })
         }
@@ -152,8 +222,8 @@ class DigitShapes(
 
     private fun line(draw: Path.() -> Unit) = Path().apply(draw)
 
-    private fun loop(top: Float, bottom: Float) =
-        Path().apply { addRoundRect(0f, top, w, bottom, r, r, Path.Direction.CW) }
+    private fun loop(top: Float, bottom: Float, inset: Float = 0f) =
+        Path().apply { addRoundRect(inset, top, w - inset, bottom, r - inset, r - inset, Path.Direction.CW) }
 
     /** Halbkreis oben, von links nach rechts. */
     private fun Path.arch(top: Float) = arcTo(RectF(0f, top, w, top + w), 180f, 180f)

@@ -9,6 +9,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.random.Random
 
 /**
  * Wechselt die Bilder von selbst und auf Tastendruck. Geladen wird im Hintergrund,
@@ -29,6 +30,13 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) 
     fun next() = show(folder::after)
 
     fun previous() = show(folder::before)
+
+    fun show(file: File) = show { file }
+
+    /** Mischt die Bilder neu oder sortiert sie wieder. Schon gedrückte Tasten gelten noch für die alte Reihenfolge. */
+    fun setShuffled(shuffled: Boolean) = loader.execute {
+        folder.shuffleSeed = if (shuffled) Random.nextInt() else null
+    }
 
     fun pause() {
         isRunning = false

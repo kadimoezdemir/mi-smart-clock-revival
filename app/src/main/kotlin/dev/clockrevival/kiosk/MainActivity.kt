@@ -29,8 +29,12 @@ class MainActivity : Activity() {
     private lateinit var slideshow: Slideshow
     private lateinit var brightness: Brightness
     private lateinit var gifPlayer: GifPlayer
-    private var lastNextPress = 0L
-    private var gifStoppedAt = 0L
+    private lateinit var photoSync: PhotoSync
+    private lateinit var sounds: ButtonSounds
+    private val gestures = ButtonGestures()
+
+    /** Macht das Blättern rückgängig, falls sich der Tastendruck als Teil von etwas anderem herausstellt. */
+    private var undoPress: (() -> Unit)? = null
     private var isNight = false
     private val handler = Handler(Looper.getMainLooper())
     private val middlePressedOnce = Runnable { toggleBrightness() }
@@ -53,7 +57,11 @@ class MainActivity : Activity() {
 
         val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         val folder = File(pictures, "Uhr")
-        slideshow = Slideshow(PhotoFolder(folder), ::showPhoto)
+        val photos = PhotoFolder(folder)
+        slideshow = Slideshow(photos, ::showPhoto)
+        slideshow.setShuffled(getPreferences(MODE_PRIVATE).getBoolean(SHUFFLED, false))
+        photoSync = PhotoSync(this, photos, ::onSynced)
+        sounds = ButtonSounds()
         gifPlayer = GifPlayer(findViewById(R.id.gif), folder)
         glassPanel = findViewById(R.id.glass_panel)
         glassPanel.setUp(background.style, background::onStyleChanged)
@@ -77,6 +85,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         slideshow.close()
+        sounds.release()
         super.onDestroy()
     }
 
@@ -92,8 +101,11 @@ class MainActivity : Activity() {
     }
 
     // Auch das Loslassen abfangen, sonst reagiert die Lautstärkeregelung von Android darauf.
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        ClockButton.fromKeyCode(keyCode) != null || super.onKeyUp(keyCode, event)
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        val button = ClockButton.fromKeyCode(keyCode) ?: return super.onKeyUp(keyCode, event)
+        gestures.onUp(button)
+        return true
+    }
 
     // Ein Rechtsklick im scrcpy-Fenster kommt als "Zurück" an und öffnet die Regler für die Glas-Uhr.
     @Suppress("OVERRIDE_DEPRECATION")
@@ -109,48 +121,80 @@ class MainActivity : Activity() {
     private fun onButton(button: ClockButton, time: Long) {
         // Nachts ist kein Bild zu sehen, also auch nichts heimlich verstellen.
         if (isNight) return
-        when (button) {
-            ClockButton.PREVIOUS -> if (!stopGif(time)) slideshow.previous()
-            ClockButton.NEXT -> if (!stopGif(time)) onNextButton(time)
-            ClockButton.MIDDLE -> onMiddleButton()
+        val press = gestures.onDown(button, time)
+        sounds.play(button, press)
+        when {
+            press == Press.BOTH_OUTER -> syncPhotos()
+            button == ClockButton.MIDDLE -> onMiddleButton(press)
+            else -> onOuterButton(button, press)
         }
     }
 
-    /** Gibt zurück, ob der Tastendruck damit erledigt ist. */
-    private fun stopGif(time: Long): Boolean {
-        // Wer das GIF per Doppelklick beendet, will mit dem zweiten Klick nicht weiterblättern.
-        if (time - gifStoppedAt < DOUBLE_PRESS_NEXT_MS) return true
-        if (!gifPlayer.isPlaying) return false
-        gifPlayer.stop()
-        gifStoppedAt = time
-        return true
-    }
-
-    /** Einmal drücken: nächstes Bild, ohne Wartezeit. Schnell zweimal: zurück zum alten Bild und GIF. */
-    private fun onNextButton(time: Long) {
-        if (time - lastNextPress < DOUBLE_PRESS_NEXT_MS) {
-            lastNextPress = 0
-            slideshow.previous()
-            gifPlayer.play(onFailed = { showMessage(R.string.no_gif) })
-        } else {
-            lastNextPress = time
+    /** Einmal drücken: sofort blättern. Schnell zweimal: zurück zum alten Bild und GIF oder Reihenfolge ändern. */
+    private fun onOuterButton(button: ClockButton, press: Press) {
+        val next = button == ClockButton.NEXT
+        if (press == Press.DOUBLE) {
+            // Hat der erste Klick ein GIF beendet, ist der zweite ohne Wirkung.
+            val undo = takeUndo() ?: return
+            undo()
+            if (next) gifPlayer.play(onFailed = { showMessage(getString(R.string.no_gif)) }) else toggleShuffled()
+        } else if (gifPlayer.isPlaying) {
+            gifPlayer.stop()
+            undoPress = null
+        } else if (next) {
             slideshow.next()
+            undoPress = slideshow::previous
+        } else {
+            slideshow.previous()
+            undoPress = slideshow::next
         }
     }
 
     /** Einmal drücken: Helligkeit. Schnell zweimal: Ansicht wechseln. */
-    private fun onMiddleButton() {
-        if (handler.hasCallbacks(middlePressedOnce)) {
-            handler.removeCallbacks(middlePressedOnce)
+    private fun onMiddleButton(press: Press) {
+        handler.removeCallbacks(middlePressedOnce)
+        if (press == Press.DOUBLE) {
             toggleGlass()
         } else {
-            handler.postDelayed(middlePressedOnce, DOUBLE_PRESS_MS)
+            handler.postDelayed(middlePressedOnce, ButtonGestures.doublePressTime(ClockButton.MIDDLE))
         }
+    }
+
+    private fun takeUndo() = undoPress.also { undoPress = null }
+
+    private fun toggleShuffled() {
+        val settings = getPreferences(MODE_PRIVATE)
+        val shuffled = !settings.getBoolean(SHUFFLED, false)
+        settings.edit().putBoolean(SHUFFLED, shuffled).apply()
+        slideshow.setShuffled(shuffled)
+        showMessage(getString(if (shuffled) R.string.order_shuffled else R.string.order_by_name))
+    }
+
+    private fun syncPhotos() {
+        takeUndo()?.invoke()
+        showMessage(getString(R.string.sync_running), forever = true)
+        photoSync.start()
+    }
+
+    private fun onSynced(newPhotos: List<File>) {
+        // Inzwischen dunkel oder nicht mehr im Vordergrund?
+        if (isNight || !hasWindowFocus()) {
+            hideMessage.run()
+            return
+        }
+        if (newPhotos.isEmpty()) {
+            showMessage(getString(R.string.sync_nothing_new))
+            return
+        }
+        val count = newPhotos.size
+        showMessage(resources.getQuantityString(R.plurals.sync_new_photos, count, count))
+        gifPlayer.stop()
+        slideshow.show(newPhotos.first())
     }
 
     private fun toggleBrightness() {
         brightness.toggleAlwaysFull()
-        showMessage(if (brightness.alwaysFull) R.string.brightness_full else R.string.brightness_auto)
+        showMessage(getString(if (brightness.alwaysFull) R.string.brightness_full else R.string.brightness_auto))
     }
 
     private fun toggleGlass() {
@@ -180,11 +224,11 @@ class MainActivity : Activity() {
         if (night) slideshow.pause() else slideshow.resume()
     }
 
-    private fun showMessage(text: Int) {
-        messageView.setText(text)
+    private fun showMessage(text: String, forever: Boolean = false) {
+        messageView.text = text
         messageView.visibility = View.VISIBLE
         messageView.removeCallbacks(hideMessage)
-        messageView.postDelayed(hideMessage, 2_000)
+        if (!forever) messageView.postDelayed(hideMessage, 2_500)
     }
 
     private fun showPhoto(photo: Bitmap?) {
@@ -200,10 +244,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        const val DOUBLE_PRESS_MS = 500L
-
-        /** Knapper, damit zügiges Blättern kein GIF startet. */
-        const val DOUBLE_PRESS_NEXT_MS = 400L
         const val GLASS = "glass"
+        const val SHUFFLED = "shuffled"
     }
 }

@@ -6,6 +6,14 @@
     <string name="brightness_full">Volle Helligkeit</string>
     <string name="no_photos">Keine Bilder in Pictures/Uhr</string>
     <string name="no_gif">Kein GIF in Pictures/Uhr</string>
+    <string name="order_shuffled">Zufällige Reihenfolge</string>
+    <string name="order_by_name">Reihenfolge nach Name</string>
+    <string name="sync_running">Suche neue Bilder …</string>
+    <string name="sync_nothing_new">Keine neuen Bilder</string>
+    <plurals name="sync_new_photos">
+        <item quantity="one">%d neues Bild</item>
+        <item quantity="other">%d neue Bilder</item>
+    </plurals>
     <string name="glass_height">Höhe</string>
     <string name="glass_width">Breite</string>
     <string name="glass_stroke">Dicke</string>

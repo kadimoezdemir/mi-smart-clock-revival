@@ -138,6 +138,9 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 | Mittlere Taste doppelt: schlanke Uhr mit Datum oben links oder große Uhrzeit aus Glas im Stil von Apples "Liquid Glass" (AGSL-Shader) | erledigt |
 | Regler für die Glas-Uhr (Größe, Dicke, Milchigkeit, Lichtbrechung …): Rechtsklick im scrcpy-Fenster | erledigt |
 | Lauter doppelt: GIF aus `/sdcard/Pictures/Uhr/GIF` als Hintergrund, bis Leiser oder Lauter gedrückt wird | erledigt |
+| Leiser doppelt: Bilder gemischt oder nach Dateiname | erledigt |
+| Leiser und Lauter zusammen: auf neue Bilder von Syncthing warten und gleich zeigen | erledigt |
+| Tastentöne, von der App selbst berechnet | erledigt |
 | Nachtmodus im Dunkeln: schwarzer Bildschirm, nur eine stark gedimmte Uhrzeit in fetten Ziffern wie bei einer Klappzahlenuhr | erledigt |
 | Startet nach dem Boot von selbst | erledigt |
 | Neue Bilder kommen per Syncthing vom PC | erledigt |
