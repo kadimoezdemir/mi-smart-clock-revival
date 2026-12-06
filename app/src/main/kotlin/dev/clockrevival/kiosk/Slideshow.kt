@@ -20,6 +20,8 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
     private val waiting = AtomicInteger()
     private val autoAdvance = Runnable { next() }
 
+    private var isRunning = false
+
     /** Nur im Lade-Thread benutzen. */
     private var current: File? = null
 
@@ -27,12 +29,15 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
 
     fun previous() = show(folder::before)
 
-    fun pause() = mainHandler.removeCallbacks(autoAdvance)
+    fun pause() {
+        isRunning = false
+        mainHandler.removeCallbacks(autoAdvance)
+    }
 
     /** Lässt das aktuelle Bild stehen und zählt die Zeit neu. */
     fun resume() {
-        pause()
-        mainHandler.postDelayed(autoAdvance, INTERVAL_MS)
+        isRunning = true
+        advanceIn(INTERVAL_MS)
     }
 
     fun close() {
@@ -52,9 +57,18 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
                 current = pick(current)
             } else {
                 val photo = loadNext(pick)
-                mainHandler.post { onPhoto(photo) }
+                mainHandler.post {
+                    onPhoto(photo)
+                    // Kurz nach dem Einschalten ist der Speicher noch nicht bereit.
+                    if (photo == null && isRunning) advanceIn(RETRY_MS)
+                }
             }
         }
+    }
+
+    private fun advanceIn(delayMs: Long) {
+        mainHandler.removeCallbacks(autoAdvance)
+        mainHandler.postDelayed(autoAdvance, delayMs)
     }
 
     private fun loadNext(pick: (File?) -> File?): Photo? {
@@ -74,5 +88,6 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
         const val TAG = "Kiosk"
         const val MAX_BROKEN_FILES = 10
         val INTERVAL_MS = TimeUnit.MINUTES.toMillis(5)
+        val RETRY_MS = TimeUnit.SECONDS.toMillis(10)
     }
 }

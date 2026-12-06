@@ -80,6 +80,10 @@ class MainActivity : Activity() {
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
         ClockButton.fromKeyCode(keyCode) != null || super.onKeyUp(keyCode, event)
 
+    // Die App ist der Startbildschirm, "Zurück" soll sie nicht verlassen.
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onBackPressed() = Unit
+
     private fun onButton(button: ClockButton) {
         when (button) {
             // Nachts ist kein Bild zu sehen, also auch nicht heimlich weiterblättern.

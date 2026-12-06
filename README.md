@@ -101,8 +101,8 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 | Diashow aus `/sdcard/Pictures/Uhr`, neues Bild alle 5 Minuten | erledigt |
 | Leiser / Lauter: Bild zurück / vor | erledigt |
 | Mittlere Taste: volle oder automatische Helligkeit | erledigt |
-| Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | im Test |
-| Startet nach dem Boot von selbst | geplant |
+| Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | erledigt |
+| Startet nach dem Boot von selbst | erledigt |
 
 Bauen und installieren (Android-SDK mit API 37 und JDK 21 vorausgesetzt):
 
@@ -110,7 +110,10 @@ Bauen und installieren (Android-SDK mit API 37 und JDK 21 vorausgesetzt):
 ./gradlew assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant dev.clockrevival.kiosk android.permission.READ_MEDIA_IMAGES
+adb shell cmd package set-home-activity dev.clockrevival.kiosk/.MainActivity
 ```
+
+Die letzte Zeile macht die App zum Startbildschirm. An die Android-Einstellungen kommt man weiterhin mit `adb shell am start -a android.settings.SETTINGS`.
 
 <!-- TODO: Screenshots, docs/images/ -->
 
