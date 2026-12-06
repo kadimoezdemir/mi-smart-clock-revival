@@ -1,0 +1,8 @@
+# Mi Smart Clock (X04G), Eingabegerät "mtk-pmic-keys"
+# Ziel auf der Uhr: /data/system/devices/keylayout/mtk-pmic-keys.kl
+#
+# Ab Werk liegt die mittlere Taste (KEY_MICMUTE, 248) auf POWER.
+# F9 nutzt Android selbst nicht, WAKE weckt den Bildschirm.
+
+key 114   VOLUME_DOWN
+key 248   F9   WAKE

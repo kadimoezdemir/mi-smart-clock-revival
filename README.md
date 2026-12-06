@@ -9,7 +9,7 @@ Eine Xiaomi Mi Smart Clock (X04G) ließ sich nach einem Werksreset nicht mehr ei
 | Backup des kompletten Speichers | erledigt |
 | Bootloader entsperrt | erledigt |
 | LineageOS 20 (Android 13) läuft | erledigt |
-| Mittlere Taste umbelegen | in Planung |
+| Mittlere Taste umbelegt | erledigt |
 | Eigene Kiosk-App | in Arbeit |
 
 ## Problem
@@ -67,7 +67,27 @@ key 248   POWER
 
 4. **Grundeinstellungen** per ADB: 24-Stunden-Format, Bildschirm bleibt am Strom an, Animationen aus.
 
-<!-- TODO: Mittlere Taste umbelegen (Anleitung, sobald getestet) -->
+### Mittlere Taste umbelegen
+
+Android sucht Keylayouts auch unter `/data/system/devices/keylayout/`. Eine Datei mit dem Namen des Eingabegeräts hat dort Vorrang vor der `Generic.kl` des Herstellers. Die System- und die Vendor-Partition bleiben also unverändert.
+
+[mtk-pmic-keys.kl](device/keylayout/mtk-pmic-keys.kl) legt die Taste auf `F9`. Android selbst macht damit nichts, der Tastendruck landet direkt in der App.
+
+```
+adb push device/keylayout/mtk-pmic-keys.kl /data/local/tmp/
+adb shell
+/system/xbin/su
+mkdir -p /data/system/devices/keylayout
+cp /data/local/tmp/mtk-pmic-keys.kl /data/system/devices/keylayout/
+chown -R system:system /data/system/devices
+chmod 755 /data/system/devices /data/system/devices/keylayout
+chmod 644 /data/system/devices/keylayout/mtk-pmic-keys.kl
+reboot
+```
+
+Nach dem Neustart zeigt `adb shell dumpsys input` beim Gerät `mtk-pmic-keys` die neue Datei als `KeyLayoutFile` an.
+
+Rückgängig machen: Datei löschen und neu starten. Solange die Belegung aktiv ist, hat die Uhr keine Ein/Aus-Taste mehr.
 
 Firmware-Images und Backups sind bewusst nicht in diesem Repo, siehe [Quellen](#quellen).
 
