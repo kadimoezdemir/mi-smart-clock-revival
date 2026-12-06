@@ -26,9 +26,15 @@ function Get-BootId {
     & $adb shell cat /proc/sys/kernel/random/boot_id 2>$null
 }
 
+# Beim Booten ist der Speicher der Uhr knapp, deshalb erst danach verbinden.
+function Wait-Boot {
+    & $adb wait-for-device
+    while ((& $adb shell getprop sys.boot_completed 2>$null) -ne '1') { Start-Sleep -Seconds 5 }
+}
+
 while ($true) {
     Write-Host "$(Get-Date -Format T)  Warte auf die Uhr"
-    & $adb wait-for-device
+    Wait-Boot
     $bootId = Get-BootId
 
     & $scrcpy @scrcpyArgs
