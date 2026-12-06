@@ -1,0 +1,97 @@
+# Mi Smart Clock Revival
+
+Eine Xiaomi Mi Smart Clock (X04G) ließ sich nach einem Werksreset nicht mehr einrichten und war damit Elektroschrott. Dieses Projekt macht daraus wieder eine Uhr mit Diashow: erst mit LineageOS statt der Google-Software, dann mit einer eigenen kleinen Android-App.
+
+<!-- TODO: Foto der laufenden Uhr, docs/images/uhr.jpg (Seriennummer auf dem Foto schwärzen) -->
+
+| Schritt | Stand |
+| --- | --- |
+| Backup des kompletten Speichers | erledigt |
+| Bootloader entsperrt | erledigt |
+| LineageOS 20 (Android 13) läuft | erledigt |
+| Mittlere Taste umbelegen | in Planung |
+| Eigene Kiosk-App | in Arbeit |
+
+## Problem
+
+- Der Touchscreen reagierte nicht mehr, die Sprachsteuerung lief noch.
+- Nach dem Werksreset fand die Google-Home-App die Uhr nicht mehr, weder unter iOS noch unter Android. Ohne diese Einrichtung startet die Uhr nicht.
+- Ein Fix von Google ist nicht zu erwarten: Der Assistant wird auf Lautsprechern und Displays [ab dem 2. August 2027 abgeschaltet](https://borncity.com/news/google-assistant-abschaltung-auf-smart-speakern-startet-am-2-august-2027/), und für mehrere Smart Displays anderer Hersteller gibt es [schon seit 2023 keine Updates mehr](https://liliputing.com/google-assistant-ends-support-for-third-party-smart-displays/).
+
+## Analyse
+
+### Hardware
+
+| | |
+| --- | --- |
+| SoC | MediaTek MT8167 |
+| Speicher | 1 GB RAM, 4 GB eMMC |
+| Display | 800x480, 240 dpi |
+| ABI | nur 32 Bit (`armeabi-v7a`) |
+| Sensor | Lichtsensor (`android.sensor.light`) |
+| Tasten | Leiser, Mitte, Lauter |
+
+### Touchscreen
+
+Berührungen kommen nur sporadisch an, teils mit unsinnigen Koordinaten (zum Beispiel X = -100). Der Sensor ist vermutlich teilweise defekt. Die App muss deshalb komplett über die drei Tasten bedienbar sein.
+
+### Mittlere Taste
+
+Die Taste meldet `KEY_MICMUTE` (Scancode 248), schaltet aber den Bildschirm aus. Der Grund steht im Keylayout des Herstellers, `/vendor/usr/keylayout/Generic.kl`:
+
+```
+key 248   POWER
+```
+
+## Lösung
+
+> [!WARNING]
+> Entsperren und Flashen löschen alle Daten und können das Gerät unbrauchbar machen. Ohne vollständiges Backup nicht anfangen.
+
+1. **Backup.** Kompletter eMMC-Dump mit mtkclient, inklusive boot1, boot2, aller Partitionen und Prüfsummen.
+2. **Bootloader entsperren** mit mtkclient. Danach zeigt die Uhr beim Start "Orange State".
+
+   ```
+   mtk e metadata,userdata,md_udc
+   mtk da seccfg unlock
+   ```
+
+3. **LineageOS flashen** per fastboot. Verwendet wurde ein LineageOS-20-GSI (Android 13, Variante `a64_bvS`: 32 Bit, ohne Google-Apps, mit su).
+
+   ```
+   fastboot flash super super.img
+   fastboot --disable-verity --disable-verification flash vbmeta vbmeta.img
+   fastboot flash boot boot.img
+   fastboot -w
+   ```
+
+4. **Grundeinstellungen** per ADB: 24-Stunden-Format, Bildschirm bleibt am Strom an, Animationen aus.
+
+<!-- TODO: Mittlere Taste umbelegen (Anleitung, sobald getestet) -->
+
+Firmware-Images und Backups sind bewusst nicht in diesem Repo, siehe [Quellen](#quellen).
+
+## Eigene App
+
+Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB RAM hat.
+
+| Funktion | Stand |
+| --- | --- |
+| Vollbild im Querformat, Uhrzeit und Datum | in Arbeit |
+| Diashow aus `/sdcard/Pictures/Uhr` | geplant |
+| Leiser / Lauter: Bild zurück / vor | geplant |
+| Mittlere Taste: volle oder automatische Helligkeit | geplant |
+| Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | geplant |
+| Startet nach dem Boot von selbst | geplant |
+
+<!-- TODO: Screenshots, docs/images/ -->
+
+## Quellen
+
+- [mtkclient](https://github.com/bkerler/mtkclient): Backup und Bootloader-Unlock für MediaTek-Geräte
+- [octathorp/x04g_tools](https://github.com/octathorp/x04g_tools): Werkzeuge speziell für die X04G
+- XDA-Thread [Xiaomi Mi Smart Clock - Development guide, GSI](https://xdaforums.com/t/xiaomi-mi-smart-clock-development-guide-gsi.4629771/)
+- [LineageOS](https://lineageos.org/) und [Phh-Treble](https://github.com/phhusson/treble_experimentations): Grundlage des GSI
+- [postmarketOS-Wiki zur X04G](https://wiki.postmarketos.org/wiki/Xiaomi_Mi_Smart_Clock_(xiaomi-x04g)): Hardware-Details
+
+Dies ist ein privates Bastelprojekt ohne Verbindung zu Xiaomi oder Google.

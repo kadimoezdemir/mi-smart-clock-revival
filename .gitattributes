@@ -1,9 +1,6 @@
-* text=auto
+* text=auto eol=lf
 
-# Shell-Skripte und Keylayouts laufen auf Linux/Android: immer LF
-gradlew text eol=lf
-*.sh    text eol=lf
-*.kl    text eol=lf
+# LF überall, auch unter Windows: Skripte und Keylayouts landen auf Android
 
 *.bat   text eol=crlf
 
