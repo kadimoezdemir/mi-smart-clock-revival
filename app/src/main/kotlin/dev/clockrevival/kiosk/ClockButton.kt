@@ -7,7 +7,7 @@ enum class ClockButton(private val keyCode: Int) {
     PREVIOUS(KeyEvent.KEYCODE_VOLUME_DOWN),
 
     /** Meldet ab Werk POWER. Erst das Keylayout für mtk-pmic-keys macht daraus F9. */
-    BRIGHTNESS(KeyEvent.KEYCODE_F9),
+    MIDDLE(KeyEvent.KEYCODE_F9),
 
     NEXT(KeyEvent.KEYCODE_VOLUME_UP);
 

@@ -22,13 +22,10 @@ fun loadPhoto(file: File): Bitmap =
             SCREEN_WIDTH.toFloat() / info.size.width,
             SCREEN_HEIGHT.toFloat() / info.size.height,
         )
-        // Zu kleine Bilder vergrößert erst die Anzeige.
-        if (scale < 1) {
-            val width = (info.size.width * scale).roundToInt().coerceAtLeast(SCREEN_WIDTH)
-            val height = (info.size.height * scale).roundToInt().coerceAtLeast(SCREEN_HEIGHT)
-            decoder.setTargetSize(width, height)
-            val left = (width - SCREEN_WIDTH) / 2
-            val top = (height - SCREEN_HEIGHT) / 2
-            decoder.crop = Rect(left, top, left + SCREEN_WIDTH, top + SCREEN_HEIGHT)
-        }
+        val width = (info.size.width * scale).roundToInt().coerceAtLeast(SCREEN_WIDTH)
+        val height = (info.size.height * scale).roundToInt().coerceAtLeast(SCREEN_HEIGHT)
+        decoder.setTargetSize(width, height)
+        val left = (width - SCREEN_WIDTH) / 2
+        val top = (height - SCREEN_HEIGHT) / 2
+        decoder.crop = Rect(left, top, left + SCREEN_WIDTH, top + SCREEN_HEIGHT)
     }
