@@ -1,6 +1,7 @@
 package dev.clockrevival.kiosk
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -13,7 +14,7 @@ import kotlin.concurrent.thread
  * [onDone] läuft im Haupt-Thread und bekommt die seit dem letzten Mal neuen Bilder.
  */
 class PhotoSync(
-    context: Context,
+    private val context: Context,
     private val folder: PhotoFolder,
     private val onDone: (List<File>) -> Unit,
 ) {
@@ -29,6 +30,7 @@ class PhotoSync(
     fun start() {
         if (isRunning) return
         isRunning = true
+        wakeSyncthing()
         thread {
             val newPhotos = waitForPhotos()
             mainHandler.post {
@@ -37,6 +39,12 @@ class PhotoSync(
             }
         }
     }
+
+    /** Android hält nach dem Einschalten das Startsignal für Syncthing zurück, bis jemand die App weckt. */
+    fun wakeSyncthing() = context.sendBroadcast(
+        Intent("$SYNCTHING.action.START")
+            .setClassName(SYNCTHING, "com.nutomic.syncthingandroid.receiver.AppConfigReceiver"),
+    )
 
     private fun waitForPhotos(): List<File> {
         val known = preferences.getStringSet(KNOWN, null).orEmpty()
@@ -63,6 +71,7 @@ class PhotoSync(
         preferences.edit().putStringSet(KNOWN, photos.map { it.name }.toSet()).apply()
 
     private companion object {
+        const val SYNCTHING = "com.github.catfriend1.syncthingfork"
         const val KNOWN = "known"
 
         /** Der PC meldet neue Bilder erst nach rund 10 Sekunden. */

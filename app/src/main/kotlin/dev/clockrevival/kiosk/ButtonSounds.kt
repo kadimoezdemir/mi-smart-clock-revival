@@ -8,13 +8,13 @@ import android.media.AudioTrack
 class ButtonSounds {
 
     private val clicks = mapOf(
-        ClockButton.PREVIOUS to track(tones(Note(660.0))),
-        ClockButton.MIDDLE to track(tones(Note(740.0))),
-        ClockButton.NEXT to track(tones(Note(880.0))),
+        ClockButton.PREVIOUS to track(tones(Note(290.0))),
+        ClockButton.MIDDLE to track(tones(Note(330.0))),
+        ClockButton.NEXT to track(tones(Note(370.0))),
     )
-    private val double = track(tones(Note(784.0), Note(1175.0, start = 0.07, decay = 0.06)))
+    private val double = track(tones(Note(310.0), Note(440.0, start = 0.07, decay = 0.06)))
     private val both = track(
-        tones(Note(659.0), Note(880.0, start = 0.08), Note(1319.0, start = 0.16, decay = 0.08)),
+        tones(Note(290.0), Note(390.0, start = 0.08), Note(520.0, start = 0.16, decay = 0.08)),
     )
 
     fun play(button: ClockButton, press: Press) = when (press) {

@@ -18,14 +18,14 @@ fun tones(vararg notes: Note): ShortArray {
         notes.sumOf { if (time < it.start) 0.0 else pluck(it, time - it.start) }
     }
     val loudest = sound.maxOf { kotlin.math.abs(it) }
-    return ShortArray(sound.size) { i -> (sound[i] / loudest * 0.8 * Short.MAX_VALUE).toInt().toShort() }
+    return ShortArray(sound.size) { i -> (sound[i] / loudest * 0.6 * Short.MAX_VALUE).toInt().toShort() }
 }
 
-/** Der hohe Anteil verklingt schneller als der Grundton, das macht den Anschlag knackig. */
+/** Fast nur der Grundton und ein weicher Anschlag, damit es dumpf klingt. */
 private fun pluck(note: Note, time: Double): Double {
     fun wave(multiple: Double, decay: Double) =
         sin(2 * PI * note.frequency * multiple * time) * exp(-time / decay)
 
-    val attack = min(1.0, time / 0.001)
-    return attack * (wave(1.0, note.decay) + 0.35 * wave(2.0, note.decay / 2) + 0.3 * wave(4.0, note.decay / 6))
+    val attack = min(1.0, time / 0.004)
+    return attack * (wave(1.0, note.decay) + 0.12 * wave(2.0, note.decay / 2))
 }

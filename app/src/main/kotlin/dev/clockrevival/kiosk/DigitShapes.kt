@@ -169,8 +169,7 @@ class DigitShapes(
                 lineTo(0f, r)
                 arch(0f)
                 lineTo(w, max(r, h * 0.2f))
-                quadTo(w, h * 0.38f, w * 0.7f, h * 0.566f)
-                lineTo(0f, h)
+                slopeToBase()
             },
             line { moveTo(-tip, h); lineTo(w + tip, h) },
         )
@@ -224,6 +223,23 @@ class DigitShapes(
 
     private fun loop(top: Float, bottom: Float, inset: Float = 0f) =
         Path().apply { addRoundRect(inset, top, w - inset, bottom, r - inset, r - inset, Path.Direction.CW) }
+
+    /** Schräger Strich der 2. Seine linke Kante endet genau an der oberen linken Ecke des Querstrichs. */
+    private fun Path.slopeToBase() {
+        val startX = w * 0.7f
+        val startY = h * 0.566f
+        var endX = 0f
+        var endY = h
+        // Wo der Strich endet, hängt von seiner Neigung ab und umgekehrt.
+        repeat(5) {
+            val length = hypot(startX - endX, endY - startY)
+            endX = -tip + tip * (endY - startY) / length
+            endY = h - tip + tip * (startX - endX) / length
+        }
+        val bendY = startY - (w - startX) * (endY - startY) / (startX - endX)
+        quadTo(w, bendY, startX, startY)
+        lineTo(endX, endY)
+    }
 
     /** Halbkreis oben, von links nach rechts. */
     private fun Path.arch(top: Float) = arcTo(RectF(0f, top, w, top + w), 180f, 180f)

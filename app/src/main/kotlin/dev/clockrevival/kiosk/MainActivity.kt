@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private var isNight = false
     private val handler = Handler(Looper.getMainLooper())
     private val middlePressedOnce = Runnable { toggleBrightness() }
+    private val wakeSyncthing = Runnable { photoSync.wakeSyncthing() }
     private val hideMessage = Runnable { messageView.visibility = View.GONE }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -73,10 +74,12 @@ class MainActivity : Activity() {
         super.onStart()
         slideshow.next()
         brightness.start()
+        handler.postDelayed(wakeSyncthing, 30_000)
     }
 
     override fun onStop() {
         handler.removeCallbacks(middlePressedOnce)
+        handler.removeCallbacks(wakeSyncthing)
         gifPlayer.stop()
         brightness.stop()
         slideshow.pause()
@@ -172,20 +175,13 @@ class MainActivity : Activity() {
 
     private fun syncPhotos() {
         takeUndo()?.invoke()
-        showMessage(getString(R.string.sync_running), forever = true)
+        showMessage(getString(R.string.sync_running))
         photoSync.start()
     }
 
     private fun onSynced(newPhotos: List<File>) {
         // Inzwischen dunkel oder nicht mehr im Vordergrund?
-        if (isNight || !hasWindowFocus()) {
-            hideMessage.run()
-            return
-        }
-        if (newPhotos.isEmpty()) {
-            showMessage(getString(R.string.sync_nothing_new))
-            return
-        }
+        if (newPhotos.isEmpty() || isNight || !hasWindowFocus()) return
         val count = newPhotos.size
         showMessage(resources.getQuantityString(R.plurals.sync_new_photos, count, count))
         gifPlayer.stop()
@@ -224,11 +220,11 @@ class MainActivity : Activity() {
         if (night) slideshow.pause() else slideshow.resume()
     }
 
-    private fun showMessage(text: String, forever: Boolean = false) {
+    private fun showMessage(text: String) {
         messageView.text = text
         messageView.visibility = View.VISIBLE
         messageView.removeCallbacks(hideMessage)
-        if (!forever) messageView.postDelayed(hideMessage, 2_500)
+        messageView.postDelayed(hideMessage, 2_500)
     }
 
     private fun showPhoto(photo: Bitmap?) {
