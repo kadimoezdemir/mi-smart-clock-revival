@@ -10,7 +10,8 @@ Eine Xiaomi Mi Smart Clock (X04G) ließ sich nach einem Werksreset nicht mehr ei
 | Bootloader entsperrt | erledigt |
 | LineageOS 20 (Android 13) läuft | erledigt |
 | Mittlere Taste umbelegt | erledigt |
-| Eigene Kiosk-App | in Arbeit |
+| Bootzeit von über 5 Minuten auf unter 1 Minute gesenkt | erledigt |
+| Eigene Kiosk-App | läuft |
 
 ## Problem
 
@@ -42,6 +43,17 @@ Die Taste meldet `KEY_MICMUTE` (Scancode 248), schaltet aber den Bildschirm aus.
 ```
 key 248   POWER
 ```
+
+### Langsames Booten
+
+Mit LineageOS brauchte die Uhr über 5 Minuten zum Hochfahren, einmal mit Kernel Panic (`kernel_panic,oom`). Auffällig: Rund 800 MB RAM fehlten, obwohl alle Prozesse zusammen kaum etwas belegten. Die Statistik des Grafiktreibers (`/sys/kernel/debug/pvr/memtrack_stats`) zeigte den Grund, die Boot-Animation:
+
+| Sekunden nach dem Start | Grafikspeicher der Boot-Animation | Freier RAM |
+| --- | --- | --- |
+| 32 | 52 MB | 631 MB |
+| 42 | 388 MB | 313 MB |
+| 83 | 598 MB | 115 MB |
+| 91 | 668 MB | 33 MB |
 
 ## Lösung
 
@@ -88,6 +100,28 @@ reboot
 Nach dem Neustart zeigt `adb shell dumpsys input` beim Gerät `mtk-pmic-keys` die neue Datei als `KeyLayoutFile` an.
 
 Rückgängig machen: Datei löschen und neu starten. Solange die Belegung aktiv ist, hat die Uhr keine Ein/Aus-Taste mehr.
+
+### Boot-Animation abschalten
+
+[local.prop](device/local.prop) schaltet die Animation ab. Android liest die Datei auf Entwickler-Builds (userdebug) bei jedem Start. Danach ist die App 56 statt über 300 Sekunden nach dem Start da.
+
+```
+adb push device/local.prop /data/local/tmp/
+adb shell
+/system/xbin/su
+cp /data/local/tmp/local.prop /data/local.prop
+chown root:root /data/local.prop
+chmod 644 /data/local.prop
+reboot
+```
+
+### Doppeltipp abschalten
+
+Der defekte Touchscreen meldet Berührungen, die es nicht gibt. LineageOS kann das als Doppeltipp verstehen und den Bildschirm ausschalten.
+
+```
+adb shell content insert --uri content://lineagesettings/system --bind name:s:double_tap_sleep_gesture --bind value:s:0
+```
 
 Firmware-Images und Backups sind bewusst nicht in diesem Repo, siehe [Quellen](#quellen).
 

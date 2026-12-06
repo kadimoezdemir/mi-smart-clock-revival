@@ -1,0 +1,3 @@
+# Ziel auf der Uhr: /data/local.prop
+# Die Boot-Animation von LineageOS braucht über 660 MB Grafikspeicher, die Uhr hat nur 1 GB RAM.
+debug.sf.nobootanimation=1
