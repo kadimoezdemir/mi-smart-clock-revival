@@ -58,6 +58,15 @@
             android:textColor="#B0FFFFFF"
             android:textSize="18dp"
             android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/gif"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/black"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
     </FrameLayout>
 
     <!-- Nachtmodus: nur die Uhr, gedimmt wird über die Hintergrundbeleuchtung. -->

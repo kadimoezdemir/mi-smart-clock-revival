@@ -5,4 +5,5 @@
     <string name="brightness_auto">Automatische Helligkeit</string>
     <string name="brightness_full">Volle Helligkeit</string>
     <string name="no_photos">Keine Bilder in Pictures/Uhr</string>
+    <string name="no_gif">Kein GIF in Pictures/Uhr</string>
 </resources>

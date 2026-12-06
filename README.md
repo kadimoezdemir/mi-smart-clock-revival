@@ -135,7 +135,8 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 | Diashow aus `/sdcard/Pictures/Uhr`, neues Bild alle 5 Minuten | erledigt |
 | Leiser / Lauter: Bild zurück / vor | erledigt |
 | Mittlere Taste: volle oder automatische Helligkeit | erledigt |
-| Mittlere Taste doppelt: schlanke Uhr oben links oder große Uhr aus Glas im Stil von Apples "Liquid Glass" (AGSL-Shader) | erledigt |
+| Mittlere Taste doppelt: schlanke Uhr mit Datum oben links oder große Uhrzeit aus Glas im Stil von Apples "Liquid Glass" (AGSL-Shader) | erledigt |
+| Lauter doppelt: GIF aus `/sdcard/Pictures/Uhr/GIF`, bis eine Taste gedrückt wird | erledigt |
 | Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | erledigt |
 | Startet nach dem Boot von selbst | erledigt |
 

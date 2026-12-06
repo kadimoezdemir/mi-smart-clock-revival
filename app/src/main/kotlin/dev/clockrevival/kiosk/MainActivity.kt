@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private lateinit var noPhotosView: View
     private lateinit var slideshow: Slideshow
     private lateinit var brightness: Brightness
+    private lateinit var gifPlayer: GifPlayer
+    private var lastNextPress = 0L
     private var isNight = false
     private val handler = Handler(Looper.getMainLooper())
     private val middlePressedOnce = Runnable { toggleBrightness() }
@@ -48,7 +50,9 @@ class MainActivity : Activity() {
         noPhotosView = findViewById(R.id.no_photos)
 
         val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-        slideshow = Slideshow(PhotoFolder(File(pictures, "Uhr")), ::showPhoto)
+        val folder = File(pictures, "Uhr")
+        slideshow = Slideshow(PhotoFolder(folder), ::showPhoto)
+        gifPlayer = GifPlayer(findViewById(R.id.gif), folder)
         brightness = Brightness(getSystemService(SensorManager::class.java), ::applyBrightness)
     }
 
@@ -60,6 +64,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         handler.removeCallbacks(middlePressedOnce)
+        gifPlayer.stop()
         brightness.stop()
         slideshow.pause()
         super.onStop()
@@ -77,7 +82,7 @@ class MainActivity : Activity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val button = ClockButton.fromKeyCode(keyCode) ?: return super.onKeyDown(keyCode, event)
-        if (event.repeatCount == 0) onButton(button)
+        if (event.repeatCount == 0) onButton(button, event.eventTime)
         return true
     }
 
@@ -89,12 +94,28 @@ class MainActivity : Activity() {
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() = Unit
 
-    private fun onButton(button: ClockButton) {
+    private fun onButton(button: ClockButton, time: Long) {
+        if (gifPlayer.isPlaying) {
+            gifPlayer.stop()
+            return
+        }
         when (button) {
             // Nachts ist kein Bild zu sehen, also auch nicht heimlich weiterblättern.
             ClockButton.PREVIOUS -> if (!isNight) slideshow.previous()
-            ClockButton.NEXT -> if (!isNight) slideshow.next()
+            ClockButton.NEXT -> if (!isNight) onNextButton(time)
             ClockButton.MIDDLE -> onMiddleButton()
+        }
+    }
+
+    /** Einmal drücken: nächstes Bild, ohne Wartezeit. Schnell zweimal: zurück zum alten Bild und GIF. */
+    private fun onNextButton(time: Long) {
+        if (time - lastNextPress < DOUBLE_PRESS_NEXT_MS) {
+            lastNextPress = 0
+            slideshow.previous()
+            gifPlayer.play(onFailed = { showMessage(R.string.no_gif) })
+        } else {
+            lastNextPress = time
+            slideshow.next()
         }
     }
 
@@ -132,6 +153,7 @@ class MainActivity : Activity() {
         isNight = night
         dayView.visibility = if (night) View.GONE else View.VISIBLE
         nightView.visibility = if (night) View.VISIBLE else View.GONE
+        if (night) gifPlayer.stop()
         if (night) slideshow.pause() else slideshow.resume()
     }
 
@@ -158,6 +180,9 @@ class MainActivity : Activity() {
 
     private companion object {
         const val DOUBLE_PRESS_MS = 500L
+
+        /** Knapper, damit zügiges Blättern kein GIF startet. */
+        const val DOUBLE_PRESS_NEXT_MS = 400L
         const val GLASS = "glass"
     }
 }

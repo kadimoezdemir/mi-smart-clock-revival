@@ -20,10 +20,9 @@ import android.text.format.DateFormat
 import android.util.AttributeSet
 import android.view.View
 import java.util.Date
-import kotlin.math.min
 
 /**
- * Uhrzeit und Datum aus Glas, nach dem Vorbild von Apples "Liquid Glass": innen ruhig und
+ * Große Uhrzeit aus Glas, nach dem Vorbild von Apples "Liquid Glass": innen ruhig und
  * leicht milchig, nur am runden Rand bricht sich das Bild.
  * Zeichnet das Bild gleich mit und liegt deshalb deckend über der normalen Ansicht.
  */
@@ -44,7 +43,11 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
 
     private val shader = RuntimeShader(GLASS_SHADER)
     private val glassPaint = Paint().apply { shader = this@GlassClockView.shader }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = EM }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.SANS_SERIF
+        textSize = EM
+        letterSpacing = -0.03f
+    }
 
     /** Der runde Strich um die Buchstaben macht ihre Ecken weich. */
     private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -87,49 +90,38 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
             DateFormat.format("HH", now).toString(),
             DateFormat.format("mm", now).toString(),
         )
-        val date = textPath(DateFormat.format(context.getString(R.string.date_format), now).toString(), 500)
+        val box = time.bounds()
+        val scale = TIME_HEIGHT * height / box.height()
+        time.transform(Matrix().apply {
+            setTranslate(-box.centerX(), -box.centerY())
+            postScale(scale * TIME_NARROW, scale)
+            postTranslate(width / 2f, height / 2f)
+        })
 
-        // Beide Zeilen sind gleich breit. Nur ein sehr kurzes Datum bleibt schmaler.
-        val timeScale = TIME_HEIGHT * height / time.bounds().height()
-        val dateScale = min(DATE_WIDTH * width / date.bounds().width(), timeScale * MAX_DATE_SIZE)
-        val capHeight = textPath("0", 500).bounds().height() * dateScale
-        val gap = GAP * height
-        val top = (height - TIME_HEIGHT * height - gap - capHeight) / 2
-        val dateTop = top + TIME_HEIGHT * height + gap
-
-        time.place(timeScale, timeScale * TIME_NARROW, top)
-        date.place(dateScale, dateScale, dateTop + capHeight, fromBaseline = true)
-
-        val strokes = listOf(time to timeScale * EM * 0.035f, date to dateScale * EM * 0.02f)
-        val bevels = floatArrayOf(timeScale * EM * 0.055f, dateScale * EM * 0.05f)
-        shader.setFloatUniform("dateTop", dateTop - gap / 2)
-        shader.setFloatUniform("bevels", bevels)
-        shader.setInputBuffer("shape", shapeBitmap(strokes, bevels, (dateTop - gap / 2).toInt()).asShader())
+        val bevel = scale * EM * 0.055f
+        shapePaint.strokeWidth = scale * EM * 0.035f
+        shader.setFloatUniform("bevel", bevel)
+        shader.setInputBuffer("shape", shapeBitmap(time, bevel).asShader())
         invalidate()
     }
 
     /** Rot: die Form. Grün: Höhe des Glases, am Rand 0. Blau: weicher Schatten. */
-    private fun shapeBitmap(texts: List<Pair<Path, Float>>, bevels: FloatArray, dateTop: Int): Bitmap {
-        val mask = drawMask(texts, blur = null)
-        val shadow = drawMask(texts, blur = BlurMaskFilter(SHADOW_BLUR, BlurMaskFilter.Blur.NORMAL))
+    private fun shapeBitmap(path: Path, bevel: Float): Bitmap {
+        val mask = drawMask(path, blur = null)
+        val shadow = drawMask(path, blur = BlurMaskFilter(SHADOW_BLUR, BlurMaskFilter.Blur.NORMAL))
         val inside = BooleanArray(mask.size) { mask[it] > 127 }
         val depth = smooth(smooth(distanceInside(inside, width, height)))
         val pixels = IntArray(mask.size) { i ->
-            val bevel = if (i / width < dateTop) bevels[0] else bevels[1]
             val glassHeight = (depth[i] / bevel).coerceAtMost(1f)
             Color.rgb(mask[i], (glassHeight * 255).toInt(), shadow[i])
         }
         return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
 
-    private fun drawMask(texts: List<Pair<Path, Float>>, blur: BlurMaskFilter?): IntArray {
+    private fun drawMask(path: Path, blur: BlurMaskFilter?): IntArray {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
         shapePaint.maskFilter = blur
-        for ((path, stroke) in texts) {
-            shapePaint.strokeWidth = stroke
-            canvas.drawPath(path, shapePaint)
-        }
+        Canvas(bitmap).drawPath(path, shapePaint)
         val pixels = IntArray(width * height)
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
         bitmap.recycle()
@@ -152,33 +144,21 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
 
     /** Die Punkte sind selbst gezeichnet, in Roboto sind sie eckig. */
     private fun timePath(hours: String, minutes: String): Path {
-        val path = textPath(hours, 400)
+        val path = textPath(hours)
         val digits = path.bounds()
         val dot = EM * 0.058f
         val dotX = digits.right + EM * 0.08f + dot
         path.addCircle(dotX, digits.top + digits.height() * 0.3f, dot, Path.Direction.CW)
         path.addCircle(dotX, digits.top + digits.height() * 0.74f, dot, Path.Direction.CW)
-        val right = textPath(minutes, 400)
+        val right = textPath(minutes)
         path.addPath(right, dotX + dot + EM * 0.08f - right.bounds().left, 0f)
         return path
     }
 
-    private fun textPath(text: String, weight: Int): Path {
-        textPaint.typeface = Typeface.create(Typeface.SANS_SERIF, weight, false)
-        textPaint.letterSpacing = if (text.length <= 2) -0.03f else 0f
-        return Path().also { textPaint.getTextPath(text, 0, text.length, 0f, 0f, it) }
-    }
+    private fun textPath(text: String) =
+        Path().also { textPaint.getTextPath(text, 0, text.length, 0f, 0f, it) }
 
     private fun Path.bounds() = RectF().also { computeBounds(it, true) }
-
-    private fun Path.place(scale: Float, scaleX: Float, y: Float, fromBaseline: Boolean = false) {
-        val box = bounds()
-        transform(Matrix().apply {
-            setTranslate(-box.centerX(), if (fromBaseline) 0f else -box.top)
-            postScale(scaleX, scale)
-            postTranslate(width / 2f, y)
-        })
-    }
 
     private fun Bitmap.asShader(scale: Float = 1f) =
         BitmapShader(this, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
@@ -189,16 +169,11 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
     private companion object {
         const val EM = 100f
 
-        // Maße im Verhältnis zum Display
+        /** Höhe der Ziffern im Verhältnis zum Display. */
         const val TIME_HEIGHT = 0.37f
-        const val DATE_WIDTH = 0.64f
-        const val GAP = 0.085f
 
         /** Etwas schmaler als normal, damit die Ziffern hoch und eng stehen. */
         const val TIME_NARROW = 0.92f
-
-        /** Höchste Schriftgröße des Datums im Verhältnis zur Uhrzeit. */
-        const val MAX_DATE_SIZE = 0.42f
 
         const val SHADOW_BLUR = 14f
 
@@ -206,8 +181,7 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
             uniform shader photo;
             uniform shader frost;
             uniform shader shape;
-            uniform float dateTop;
-            uniform float2 bevels;
+            uniform float bevel;
 
             float glassHeight(float2 p) { return shape.eval(p).g; }
 
@@ -218,8 +192,6 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
                 float3 color = float3(photo.eval(p).rgb) * (1.0 - 0.42 * shape.eval(p - float2(0.0, 5.0)).b);
                 if (inside <= 0.0) return half4(half3(color), 1.0);
 
-                float isDate = step(dateTop, p.y);
-                float bevel = mix(bevels.x, bevels.y, isDate);
                 float h = glassHeight(p);
                 float2 slope = float2(
                     glassHeight(p + float2(1.5, 0.0)) - glassHeight(p - float2(1.5, 0.0)),
@@ -240,10 +212,10 @@ class GlassClockView(context: Context, attrs: AttributeSet) : View(context, attr
                 }
                 float grey = dot(glass, float3(0.299, 0.587, 0.114));
                 glass = clamp(mix(float3(grey), glass, 1.35), 0.0, 1.0);
-                glass = mix(glass, float3(1.0), mix(0.18, 0.45, isDate));
+                glass = mix(glass, float3(1.0), 0.18);
 
                 // Auf fast weißen Bildern wird das Glas dunkler statt heller.
-                glass *= 1.0 - mix(0.14, 0.26, isDate) * smoothstep(0.65, 1.0, grey);
+                glass *= 1.0 - 0.14 * smoothstep(0.65, 1.0, grey);
 
                 // Schimmer vom Rand nach innen und feine Lichtkante links oben und rechts unten.
                 float facing = dot(inward, float2(0.5, 0.866));
