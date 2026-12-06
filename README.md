@@ -97,12 +97,19 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 
 | Funktion | Stand |
 | --- | --- |
-| Vollbild im Querformat, Uhrzeit und Datum | in Arbeit |
+| Vollbild im Querformat, Uhrzeit und Datum | erledigt |
 | Diashow aus `/sdcard/Pictures/Uhr` | geplant |
 | Leiser / Lauter: Bild zurück / vor | geplant |
 | Mittlere Taste: volle oder automatische Helligkeit | geplant |
 | Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | geplant |
 | Startet nach dem Boot von selbst | geplant |
+
+Bauen und installieren (Android-SDK mit API 37 und JDK 21 vorausgesetzt):
+
+```
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
 
 <!-- TODO: Screenshots, docs/images/ -->
 
