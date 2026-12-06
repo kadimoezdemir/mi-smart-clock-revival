@@ -74,8 +74,8 @@ class PhotoSync(
         const val SYNCTHING = "com.github.catfriend1.syncthingfork"
         const val KNOWN = "known"
 
-        /** Der PC meldet neue Bilder erst nach rund 10 Sekunden. */
-        const val FIRST_PHOTO_MS = 20_000L
+        /** Der PC meldet neue Bilder erst nach rund 10 Sekunden, kurz nach dem Einschalten noch später. */
+        const val FIRST_PHOTO_MS = 60_000L
         const val NEXT_PHOTO_MS = 4_000L
         const val MAX_MS = 120_000L
     }
