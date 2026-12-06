@@ -1,7 +1,6 @@
 * text=auto eol=lf
 
 # LF überall, auch unter Windows: Skripte und Keylayouts landen auf Android
-
 *.bat   text eol=crlf
 
 *.jar   binary
