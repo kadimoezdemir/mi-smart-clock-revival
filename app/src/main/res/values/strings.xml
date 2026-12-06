@@ -2,5 +2,7 @@
 <resources>
     <string name="app_name">Clock Kiosk</string>
     <string name="date_format" translatable="false">EEEE\nd. MMMM</string>
+    <string name="brightness_auto">Automatische Helligkeit</string>
+    <string name="brightness_full">Volle Helligkeit</string>
     <string name="no_photos">Keine Bilder in Pictures/Uhr</string>
 </resources>

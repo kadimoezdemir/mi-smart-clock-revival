@@ -11,8 +11,8 @@ android {
         // Die App läuft nur auf der Uhr, und die hat Android 13.
         minSdk = 33
         targetSdk = 33
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         // Die Uhr kann nur 32 Bit.
         ndk {
@@ -34,4 +34,7 @@ android {
     }
 }
 
-// Absichtlich keine Abhängigkeiten: Das Android-Framework reicht, und die Uhr hat nur 1 GB RAM.
+// Absichtlich keine Bibliotheken in der App: Das Android-Framework reicht, und die Uhr hat nur 1 GB RAM.
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}

@@ -3,23 +3,30 @@ package dev.clockrevival.kiosk
 import android.app.Activity
 import android.graphics.RenderEffect
 import android.graphics.Shader
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.os.Environment
-import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.ImageView
+import android.widget.TextView
 import java.io.File
 
 class MainActivity : Activity() {
 
+    private lateinit var dayView: View
+    private lateinit var nightView: View
+    private lateinit var messageView: TextView
     private lateinit var backdropView: ImageView
     private lateinit var photoView: ImageView
     private lateinit var noPhotosView: View
     private lateinit var slideshow: Slideshow
+    private lateinit var brightness: Brightness
+    private var isNight = false
+    private val hideMessage = Runnable { messageView.visibility = View.GONE }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +35,9 @@ class MainActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
         setContentView(R.layout.activity_main)
 
+        dayView = findViewById(R.id.day)
+        nightView = findViewById(R.id.night)
+        messageView = findViewById(R.id.message)
         backdropView = findViewById(R.id.backdrop)
         backdropView.setRenderEffect(RenderEffect.createBlurEffect(40f, 40f, Shader.TileMode.CLAMP))
         photoView = findViewById(R.id.photo)
@@ -35,14 +45,17 @@ class MainActivity : Activity() {
 
         val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         slideshow = Slideshow(PhotoFolder(File(pictures, "Uhr")), ::showPhoto)
+        brightness = Brightness(getSystemService(SensorManager::class.java), ::applyBrightness)
     }
 
     override fun onStart() {
         super.onStart()
         slideshow.next()
+        brightness.start()
     }
 
     override fun onStop() {
+        brightness.stop()
         slideshow.pause()
         super.onStop()
     }
@@ -69,11 +82,30 @@ class MainActivity : Activity() {
 
     private fun onButton(button: ClockButton) {
         when (button) {
-            ClockButton.PREVIOUS -> slideshow.previous()
-            ClockButton.NEXT -> slideshow.next()
-            // TODO: Helligkeit anschließen. Bis dahin: adb logcat -s Kiosk
-            ClockButton.BRIGHTNESS -> Log.i(TAG, "Taste: $button")
+            // Nachts ist kein Bild zu sehen, also auch nicht heimlich weiterblättern.
+            ClockButton.PREVIOUS -> if (!isNight) slideshow.previous()
+            ClockButton.NEXT -> if (!isNight) slideshow.next()
+            ClockButton.BRIGHTNESS -> {
+                brightness.toggleAlwaysFull()
+                showMessage(if (brightness.alwaysFull) R.string.brightness_full else R.string.brightness_auto)
+            }
         }
+    }
+
+    private fun applyBrightness(level: Float, night: Boolean) {
+        window.attributes = window.attributes.apply { screenBrightness = level }
+        if (night == isNight) return
+        isNight = night
+        dayView.visibility = if (night) View.GONE else View.VISIBLE
+        nightView.visibility = if (night) View.VISIBLE else View.GONE
+        if (night) slideshow.pause() else slideshow.resume()
+    }
+
+    private fun showMessage(text: Int) {
+        messageView.setText(text)
+        messageView.visibility = View.VISIBLE
+        messageView.removeCallbacks(hideMessage)
+        messageView.postDelayed(hideMessage, 2_000)
     }
 
     private fun showPhoto(photo: Photo?) {
@@ -90,9 +122,5 @@ class MainActivity : Activity() {
             systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsets.Type.systemBars())
         }
-    }
-
-    private companion object {
-        const val TAG = "Kiosk"
     }
 }

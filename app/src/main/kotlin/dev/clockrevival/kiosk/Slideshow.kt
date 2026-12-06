@@ -29,6 +29,12 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
 
     fun pause() = mainHandler.removeCallbacks(autoAdvance)
 
+    /** Lässt das aktuelle Bild stehen und zählt die Zeit neu. */
+    fun resume() {
+        pause()
+        mainHandler.postDelayed(autoAdvance, INTERVAL_MS)
+    }
+
     fun close() {
         pause()
         loader.shutdown()
@@ -36,8 +42,7 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
 
     private fun show(pick: (File?) -> File?) {
         // Nach einem Tastendruck bleibt das Bild wieder die volle Zeit stehen.
-        mainHandler.removeCallbacks(autoAdvance)
-        mainHandler.postDelayed(autoAdvance, INTERVAL_MS)
+        resume()
 
         waiting.incrementAndGet()
         loader.execute {
