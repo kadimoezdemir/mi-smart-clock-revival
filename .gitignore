@@ -1,0 +1,82 @@
+# ---------------------------------------------------------------
+# Nie ins öffentliche Repo: Firmware, Backups, Schlüssel, Privates
+# ---------------------------------------------------------------
+
+# Firmware-Images und eMMC-Dumps
+*.bin
+*.img
+*.img.*
+*.simg
+*.raw
+*.dump
+*.gpt
+SHA256SUMS*
+
+# Archive (GSI-Downloads, Firmware-Pakete)
+*.xz
+*.7z
+*.rar
+*.zip
+*.tar
+*.tar.*
+*.tgz
+
+# Backup-Ordner
+[Bb]ackup/
+[Bb]ackups/
+[Bb]ackup[-_]*/
+[Dd]ump/
+[Dd]umps/
+[Ff]irmware/
+
+# ADB-Schlüssel und Signaturschlüssel
+adbkey*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.pk8
+keystore.properties
+
+# Logs und Geräteauszüge (können Seriennummer, MAC usw. enthalten)
+*.log
+logcat*
+bugreport*
+getprop*.txt
+dumpsys*.txt
+
+# Private Diashow-Bilder (Fotos für die Doku gehören nach docs/images/)
+/[Uu]hr/
+/[Bb]ilder/
+/[Pp]ictures/
+/[Ff]otos/
+/[Pp]hotos/
+.stfolder/
+.stversions/
+
+# ---------------------------------------------------------------
+# Android / Gradle / Android Studio
+# ---------------------------------------------------------------
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+.idea/
+*.iml
+
+# ---------------------------------------------------------------
+# Betriebssystem, Editor, Werkzeuge
+# ---------------------------------------------------------------
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.claude/settings.local.json
