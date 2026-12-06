@@ -19,14 +19,13 @@ class Brightness(
     private val onChange: (level: Float, isNight: Boolean) -> Unit,
 ) : SensorEventListener {
 
-    /** Volle Helligkeit, egal wie dunkel es ist. Schaltet auch den Nachtmodus ab. */
+    /** Volle Helligkeit statt automatischer. Im Dunkeln gilt trotzdem der Nachtmodus. */
     var alwaysFull = false
         private set
 
     private val handler = Handler(Looper.getMainLooper())
     private val nightDetector = NightDetector()
     private var lux: Float? = null
-    private var averageLux: Float? = null
     private var level = Float.NaN
     private var isNight = false
 
@@ -55,22 +54,17 @@ class Brightness(
 
     // Der Sensor meldet sich nur bei Änderungen, die Wartezeiten brauchen aber einen Takt.
     private fun tick() {
-        lux?.let { lux ->
-            // Der Sensor rauscht, deshalb ein gleitender Mittelwert über einige Sekunden.
-            val average = averageLux?.let { it + (lux - it) * 0.2f } ?: lux
-            averageLux = average
-            nightDetector.update(average, SystemClock.elapsedRealtime())
-        }
+        lux?.let { nightDetector.update(it, SystemClock.elapsedRealtime()) }
         update()
         handler.postDelayed(::tick, TICK_MS)
     }
 
     private fun update() {
-        val lux = averageLux
-        val newIsNight = !alwaysFull && nightDetector.isNight
+        val lux = nightDetector.averageLux
+        val newIsNight = nightDetector.isNight
         val newLevel = when {
-            alwaysFull || lux == null -> 1f
             newIsNight -> NIGHT_LEVEL
+            alwaysFull || lux == null -> 1f
             else -> dayLevel(lux)
         }
         if (newIsNight == isNight && abs(newLevel - level) < 0.02f) return
@@ -87,6 +81,6 @@ class Brightness(
         const val TICK_MS = 1_000L
         const val FULL_LUX = 300f
         const val MIN_DAY_LEVEL = 0.1f
-        const val NIGHT_LEVEL = 0.01f
+        const val NIGHT_LEVEL = 0.004f
     }
 }

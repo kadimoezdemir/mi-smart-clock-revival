@@ -9,11 +9,11 @@ class NightDetectorTest {
     private val detector = NightDetector()
     private var nowMs = 0L
 
-    /** Meldet wie die App einmal pro Sekunde denselben Wert. */
-    private fun lux(value: Float, seconds: Int): Boolean {
+    /** Meldet wie die App einmal pro Sekunde einen Wert, immer reihum. */
+    private fun lux(vararg values: Float, seconds: Int): Boolean {
         repeat(seconds) {
             nowMs += 1_000
-            detector.update(value, nowMs)
+            detector.update(values[it % values.size], nowMs)
         }
         return detector.isNight
     }
@@ -22,29 +22,43 @@ class NightDetectorTest {
     fun `startet am Tag`() = assertFalse(detector.isNight)
 
     @Test
-    fun `wird erst nach der Wartezeit Nacht`() {
-        assertFalse(lux(0f, seconds = 10))
-        assertTrue(lux(0f, seconds = 1))
+    fun `Lampenlicht am Abend ist noch Tag`() = assertFalse(lux(2f, seconds = 600))
+
+    @Test
+    fun `Halbdunkel mit springendem Sensor bleibt Tag`() {
+        lux(2f, seconds = 60)
+        assertFalse(lux(2f, 1f, 2f, 2f, 1f, seconds = 600))
+    }
+
+    @Test
+    fun `Licht aus wird Nacht, auch wenn der Sensor nie unter 1 geht`() {
+        lux(2f, seconds = 60)
+        assertFalse(lux(1f, seconds = 5))
+        assertTrue(lux(1f, seconds = 15))
+    }
+
+    @Test
+    fun `aus hellem Licht wird Nacht`() {
+        lux(50f, seconds = 60)
+        assertTrue(lux(0f, seconds = 30))
     }
 
     @Test
     fun `kurzer Schatten loest keine Nacht aus`() {
-        lux(0f, seconds = 8)
-        lux(50f, seconds = 1)
-        assertFalse(lux(0f, seconds = 8))
+        lux(5f, seconds = 60)
+        lux(0f, seconds = 5)
+        assertFalse(lux(5f, seconds = 60))
     }
 
     @Test
-    fun `zwischen den Schwellen bleibt alles wie es ist`() {
-        assertFalse(lux(2f, seconds = 60))
-        lux(0f, seconds = 11)
-        assertTrue(lux(2f, seconds = 60))
+    fun `bleibt nachts Nacht, auch wenn der Sensor ab und zu springt`() {
+        lux(1f, seconds = 30)
+        assertTrue(lux(1f, 1f, 2f, seconds = 600))
     }
 
     @Test
-    fun `wird bei Licht wieder Tag`() {
-        lux(0f, seconds = 11)
-        assertTrue(lux(50f, seconds = 2))
-        assertFalse(lux(50f, seconds = 1))
+    fun `wird bei Lampenlicht wieder Tag`() {
+        lux(1f, seconds = 30)
+        assertFalse(lux(2f, seconds = 15))
     }
 }

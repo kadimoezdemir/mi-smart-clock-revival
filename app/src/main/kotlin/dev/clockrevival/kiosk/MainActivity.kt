@@ -22,13 +22,14 @@ class MainActivity : Activity() {
     private lateinit var nightView: View
     private lateinit var messageView: TextView
     private lateinit var photoView: ImageView
-    private lateinit var glassClockView: GlassClockView
+    private lateinit var background: GlassBackground
     private lateinit var slimClockView: View
     private lateinit var noPhotosView: View
     private lateinit var slideshow: Slideshow
     private lateinit var brightness: Brightness
     private lateinit var gifPlayer: GifPlayer
     private var lastNextPress = 0L
+    private var gifStoppedAt = 0L
     private var isNight = false
     private val handler = Handler(Looper.getMainLooper())
     private val middlePressedOnce = Runnable { toggleBrightness() }
@@ -45,7 +46,7 @@ class MainActivity : Activity() {
         nightView = findViewById(R.id.night)
         messageView = findViewById(R.id.message)
         photoView = findViewById(R.id.photo)
-        glassClockView = findViewById(R.id.glass_clock)
+        background = findViewById(R.id.background)
         slimClockView = findViewById(R.id.slim_clock)
         noPhotosView = findViewById(R.id.no_photos)
 
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
         val folder = File(pictures, "Uhr")
         slideshow = Slideshow(PhotoFolder(folder), ::showPhoto)
         gifPlayer = GifPlayer(findViewById(R.id.gif), folder)
+        updateClock()
         brightness = Brightness(getSystemService(SensorManager::class.java), ::applyBrightness)
     }
 
@@ -95,16 +97,23 @@ class MainActivity : Activity() {
     override fun onBackPressed() = Unit
 
     private fun onButton(button: ClockButton, time: Long) {
-        if (gifPlayer.isPlaying) {
-            gifPlayer.stop()
-            return
-        }
+        // Nachts ist kein Bild zu sehen, also auch nichts heimlich verstellen.
+        if (isNight) return
         when (button) {
-            // Nachts ist kein Bild zu sehen, also auch nicht heimlich weiterblättern.
-            ClockButton.PREVIOUS -> if (!isNight) slideshow.previous()
-            ClockButton.NEXT -> if (!isNight) onNextButton(time)
+            ClockButton.PREVIOUS -> if (!stopGif(time)) slideshow.previous()
+            ClockButton.NEXT -> if (!stopGif(time)) onNextButton(time)
             ClockButton.MIDDLE -> onMiddleButton()
         }
+    }
+
+    /** Gibt zurück, ob der Tastendruck damit erledigt ist. */
+    private fun stopGif(time: Long): Boolean {
+        // Wer das GIF per Doppelklick beendet, will mit dem zweiten Klick nicht weiterblättern.
+        if (time - gifStoppedAt < DOUBLE_PRESS_NEXT_MS) return true
+        if (!gifPlayer.isPlaying) return false
+        gifPlayer.stop()
+        gifStoppedAt = time
+        return true
     }
 
     /** Einmal drücken: nächstes Bild, ohne Wartezeit. Schnell zweimal: zurück zum alten Bild und GIF. */
@@ -123,7 +132,7 @@ class MainActivity : Activity() {
     private fun onMiddleButton() {
         if (handler.hasCallbacks(middlePressedOnce)) {
             handler.removeCallbacks(middlePressedOnce)
-            if (!isNight) toggleGlass()
+            toggleGlass()
         } else {
             handler.postDelayed(middlePressedOnce, DOUBLE_PRESS_MS)
         }
@@ -140,10 +149,9 @@ class MainActivity : Activity() {
         updateClock()
     }
 
-    /** Glas braucht ein Bild zum Durchschauen, ohne Bild bleibt es bei der schlanken Uhr. */
     private fun updateClock() {
-        val glass = getPreferences(MODE_PRIVATE).getBoolean(GLASS, false) && glassClockView.photo != null
-        glassClockView.visibility = if (glass) View.VISIBLE else View.GONE
+        val glass = getPreferences(MODE_PRIVATE).getBoolean(GLASS, false)
+        background.showGlass = glass
         slimClockView.visibility = if (glass) View.GONE else View.VISIBLE
     }
 
@@ -153,7 +161,11 @@ class MainActivity : Activity() {
         isNight = night
         dayView.visibility = if (night) View.GONE else View.VISIBLE
         nightView.visibility = if (night) View.VISIBLE else View.GONE
-        if (night) gifPlayer.stop()
+        if (night) {
+            gifPlayer.stop()
+            handler.removeCallbacks(middlePressedOnce)
+            messageView.visibility = View.GONE
+        }
         if (night) slideshow.pause() else slideshow.resume()
     }
 
@@ -167,8 +179,6 @@ class MainActivity : Activity() {
     private fun showPhoto(photo: Bitmap?) {
         noPhotosView.visibility = if (photo == null) View.VISIBLE else View.GONE
         photoView.setImageBitmap(photo)
-        glassClockView.photo = photo
-        updateClock()
     }
 
     private fun hideSystemBars() {
