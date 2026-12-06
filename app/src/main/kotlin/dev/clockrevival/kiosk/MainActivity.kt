@@ -1,8 +1,7 @@
 package dev.clockrevival.kiosk
 
 import android.app.Activity
-import android.graphics.RenderEffect
-import android.graphics.Shader
+import android.graphics.Bitmap
 import android.hardware.SensorManager
 import android.os.Bundle
 import android.os.Environment
@@ -20,7 +19,6 @@ class MainActivity : Activity() {
     private lateinit var dayView: View
     private lateinit var nightView: View
     private lateinit var messageView: TextView
-    private lateinit var backdropView: ImageView
     private lateinit var photoView: ImageView
     private lateinit var noPhotosView: View
     private lateinit var slideshow: Slideshow
@@ -38,8 +36,6 @@ class MainActivity : Activity() {
         dayView = findViewById(R.id.day)
         nightView = findViewById(R.id.night)
         messageView = findViewById(R.id.message)
-        backdropView = findViewById(R.id.backdrop)
-        backdropView.setRenderEffect(RenderEffect.createBlurEffect(40f, 40f, Shader.TileMode.CLAMP))
         photoView = findViewById(R.id.photo)
         noPhotosView = findViewById(R.id.no_photos)
 
@@ -112,13 +108,9 @@ class MainActivity : Activity() {
         messageView.postDelayed(hideMessage, 2_000)
     }
 
-    private fun showPhoto(photo: Photo?) {
+    private fun showPhoto(photo: Bitmap?) {
         noPhotosView.visibility = if (photo == null) View.VISIBLE else View.GONE
-        photoView.setImageBitmap(photo?.bitmap)
-        photoView.scaleType =
-            if (photo?.fillsScreen == true) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_END
-        // Hinter einem Bild, das alles ausfüllt, braucht es keinen Hintergrund.
-        backdropView.setImageBitmap(photo?.takeUnless { it.fillsScreen }?.bitmap)
+        photoView.setImageBitmap(photo)
     }
 
     private fun hideSystemBars() {

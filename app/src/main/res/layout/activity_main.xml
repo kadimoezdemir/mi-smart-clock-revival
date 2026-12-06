@@ -8,26 +8,18 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Unscharfe, abgedunkelte Kopie hinter Bildern, die nicht das ganze Display füllen. -->
-        <ImageView
-            android:id="@+id/backdrop"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            android:tint="#80000000"
-            android:tintMode="src_atop" />
-
         <ImageView
             android:id="@+id/photo"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:importantForAccessibility="no" />
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop" />
 
         <!-- Verlauf, damit die Uhr auch auf hellen Bildern lesbar bleibt. -->
         <View
-            android:layout_width="213dp"
-            android:layout_height="match_parent"
+            android:layout_width="match_parent"
+            android:layout_height="140dp"
+            android:layout_gravity="bottom"
             android:background="@drawable/clock_scrim" />
 
         <TextView

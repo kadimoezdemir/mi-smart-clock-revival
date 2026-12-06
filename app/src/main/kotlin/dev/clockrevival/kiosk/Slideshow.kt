@@ -1,5 +1,6 @@
 package dev.clockrevival.kiosk
 
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -13,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Wechselt die Bilder von selbst und auf Tastendruck. Geladen wird im Hintergrund,
  * [onPhoto] läuft im Haupt-Thread und bekommt null, wenn es kein Bild gibt.
  */
-class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -> Unit) {
+class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) -> Unit) {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val loader = Executors.newSingleThreadExecutor()
@@ -71,12 +72,12 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Photo?) -
         mainHandler.postDelayed(autoAdvance, delayMs)
     }
 
-    private fun loadNext(pick: (File?) -> File?): Photo? {
+    private fun loadNext(pick: (File?) -> File?): Bitmap? {
         repeat(MAX_BROKEN_FILES) {
             val file = pick(current) ?: return null
             current = file
             try {
-                return Photo.load(file)
+                return loadPhoto(file)
             } catch (e: IOException) {
                 Log.w(TAG, "Bild übersprungen: ${file.name}", e)
             }
