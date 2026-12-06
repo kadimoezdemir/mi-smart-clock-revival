@@ -6,4 +6,14 @@
     <string name="brightness_full">Volle Helligkeit</string>
     <string name="no_photos">Keine Bilder in Pictures/Uhr</string>
     <string name="no_gif">Kein GIF in Pictures/Uhr</string>
+    <string name="glass_height">Höhe</string>
+    <string name="glass_width">Breite</string>
+    <string name="glass_stroke">Dicke</string>
+    <string name="glass_gap">Abstand</string>
+    <string name="glass_milk">Milchigkeit</string>
+    <string name="glass_blur">Unschärfe</string>
+    <string name="glass_refraction">Lichtbrechung</string>
+    <string name="glass_shine">Glanz</string>
+    <string name="glass_reset">Zurücksetzen</string>
+    <string name="glass_done">Fertig</string>
 </resources>

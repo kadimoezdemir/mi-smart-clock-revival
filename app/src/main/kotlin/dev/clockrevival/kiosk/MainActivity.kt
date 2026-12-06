@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var messageView: TextView
     private lateinit var photoView: ImageView
     private lateinit var background: GlassBackground
+    private lateinit var glassPanel: GlassPanel
     private lateinit var slimClockView: View
     private lateinit var noPhotosView: View
     private lateinit var slideshow: Slideshow
@@ -54,6 +55,8 @@ class MainActivity : Activity() {
         val folder = File(pictures, "Uhr")
         slideshow = Slideshow(PhotoFolder(folder), ::showPhoto)
         gifPlayer = GifPlayer(findViewById(R.id.gif), folder)
+        glassPanel = findViewById(R.id.glass_panel)
+        glassPanel.setUp(background.style, background::onStyleChanged)
         updateClock()
         brightness = Brightness(getSystemService(SensorManager::class.java), ::applyBrightness)
     }
@@ -92,9 +95,16 @@ class MainActivity : Activity() {
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
         ClockButton.fromKeyCode(keyCode) != null || super.onKeyUp(keyCode, event)
 
-    // Die App ist der Startbildschirm, "Zurück" soll sie nicht verlassen.
+    // Ein Rechtsklick im scrcpy-Fenster kommt als "Zurück" an und öffnet die Regler für die Glas-Uhr.
     @Suppress("OVERRIDE_DEPRECATION")
-    override fun onBackPressed() = Unit
+    override fun onBackPressed() {
+        if (glassPanel.visibility == View.VISIBLE) {
+            glassPanel.visibility = View.GONE
+        } else if (!isNight) {
+            if (!background.showGlass) toggleGlass()
+            glassPanel.visibility = View.VISIBLE
+        }
+    }
 
     private fun onButton(button: ClockButton, time: Long) {
         // Nachts ist kein Bild zu sehen, also auch nichts heimlich verstellen.
@@ -165,6 +175,7 @@ class MainActivity : Activity() {
             gifPlayer.stop()
             handler.removeCallbacks(middlePressedOnce)
             messageView.visibility = View.GONE
+            glassPanel.visibility = View.GONE
         }
         if (night) slideshow.pause() else slideshow.resume()
     }

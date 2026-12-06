@@ -6,24 +6,29 @@ import android.graphics.Path
 import android.graphics.RectF
 
 /**
- * Hohe, schmale Ziffern wie auf dem iPhone-Sperrbildschirm. Eine normale Schrift in die Länge zu
- * ziehen geht nicht, die Querstriche würden dabei viel dicker als die Längsstriche. Deshalb ist
- * jede Ziffer als Linie beschrieben, die überall gleich dick gezeichnet wird.
+ * Ziffern als Linien, die überall gleich dick gezeichnet werden. Eine normale Schrift in die Länge
+ * zu ziehen geht nicht, die Querstriche würden dabei viel dicker als die Längsstriche.
+ *
+ * @param width Breite einer Ziffer ohne die Strichdicke
+ * @param space Breite eines Leerzeichens, der Abstand kommt auf beiden Seiten dazu
+ * @param rounding Halbmesser der leicht runden Strichenden
+ * @param heavy für fette Ziffern: die 1 bekommt eine geschwungene Fahne
  */
-class TallDigits(height: Float) {
-
-    val stroke = height * 0.07f
-
-    /** Halbmesser der leicht runden Strichenden. */
-    val rounding = stroke * 0.14f
-
+class DigitShapes(
+    height: Float,
+    width: Float,
+    val stroke: Float,
+    private val gap: Float,
+    private val space: Float = 0f,
+    val rounding: Float = stroke * 0.14f,
+    private val heavy: Boolean = false,
+) {
     // Maße der Mittellinien, der Strich ragt auf jeder Seite noch um stroke / 2 darüber hinaus.
-    private val w = height * 0.21f
+    private val w = width
     private val h = height - stroke
     private val r = w / 2
     private val end = stroke / 2
-    private val gap = stroke * 0.8f
-    private val dot = stroke * 0.66f
+    private val dot = stroke * 0.58f
 
     private val linePaint = Paint().apply {
         style = Paint.Style.STROKE
@@ -37,7 +42,11 @@ class TallDigits(height: Float) {
         val result = mutableListOf<Path>()
         var x = 0f
         for (char in text) {
-            val (shapes, width) = if (char == ':') colon() to 2 * dot else digit(char)
+            val (shapes, width) = when (char) {
+                ':' -> colon() to 2 * dot
+                ' ' -> emptyList<Path>() to space
+                else -> digit(char)
+            }
             for (shape in shapes) result += shape.apply { offset(x, 0f) }
             x += width + gap
         }
@@ -54,16 +63,27 @@ class TallDigits(height: Float) {
         val width = if (char == '1') w * 0.6f else w
         val outlines = lines(char).map { line ->
             line.offset(end, end)
-            Path().also { linePaint.getFillPath(line, it) }
+            Path().also {
+                linePaint.getFillPath(line, it)
+                if (char in "14") it.op(box(width), Path.Op.INTERSECT)
+            }
         }
         return outlines to width + stroke
+    }
+
+    /** Schräge Striche von 1 und 4 laufen zu weit und werden hiermit bündig abgeschnitten. */
+    private fun box(width: Float) = Path().apply {
+        addRect(rounding, rounding, width + stroke - rounding, h + stroke - rounding, Path.Direction.CW)
     }
 
     private fun lines(char: Char): List<Path> = when (char) {
         '0' -> listOf(loop(0f, h))
         '1' -> listOf(
             line { moveTo(w * 0.6f, -tip); lineTo(w * 0.6f, h + tip) },
-            line { moveTo(-tip, h * 0.17f); lineTo(w * 0.6f, h * 0.035f) },
+            if (heavy) line {
+                moveTo(-tip, h * 0.2f)
+                cubicTo(w * 0.25f, h * 0.2f, w * 0.5f, h * 0.14f, w * 0.56f, -tip)
+            } else line { moveTo(-tip, h * 0.17f); lineTo(w * 0.6f, h * 0.035f) },
         )
         '2' -> listOf(
             line {
@@ -93,7 +113,7 @@ class TallDigits(height: Float) {
         )
         '4' -> listOf(
             line { moveTo(w * 0.74f, -tip); lineTo(w * 0.74f, h + tip) },
-            line { moveTo(w * 0.66f, -tip); lineTo(0f, h * 0.74f) },
+            line { moveTo(w * 0.8f, -h * 0.2f); lineTo(0f, h * 0.74f) },
             line { moveTo(-tip, h * 0.74f); lineTo(w + tip, h * 0.74f) },
         )
         '5' -> listOf(

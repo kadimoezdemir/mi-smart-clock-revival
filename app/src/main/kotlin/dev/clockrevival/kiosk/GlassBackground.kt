@@ -1,16 +1,14 @@
 package dev.clockrevival.kiosk
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -18,6 +16,7 @@ import android.text.format.DateFormat
 import android.util.AttributeSet
 import android.widget.FrameLayout
 import java.util.Date
+import kotlin.math.min
 
 /**
  * Enthält das Bild oder GIF und legt auf Wunsch die Uhrzeit aus Glas darüber, nach dem Vorbild von
@@ -32,6 +31,8 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
             updateGlass()
         }
 
+    val style = GlassStyle(context.getSharedPreferences("glass", Context.MODE_PRIVATE))
+
     private val shader = RuntimeShader(GLASS_SHADER)
     private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -39,25 +40,13 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
         strokeJoin = Paint.Join.ROUND
     }
 
-    private var isOnScreen = false
-    private val timeListener = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = updateGlass()
-    }
+    private val ticker = MinuteTicker(context, ::updateGlass)
+    private val update = Runnable { updateGlass() }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {
         super.onVisibilityAggregated(isVisible)
-        if (isVisible == isOnScreen) return
-        isOnScreen = isVisible
-        if (isVisible) {
-            val filter = IntentFilter(Intent.ACTION_TIME_TICK).apply {
-                addAction(Intent.ACTION_TIME_CHANGED)
-                addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            }
-            context.registerReceiver(timeListener, filter)
-            updateGlass()
-        } else {
-            context.unregisterReceiver(timeListener)
-        }
+        ticker.isRunning = isVisible
+        if (isVisible) updateGlass()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -65,44 +54,69 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
         updateGlass()
     }
 
+    /** Nach einer Änderung an [style]. Schnelle Änderungen hintereinander werden zusammengefasst. */
+    fun onStyleChanged() {
+        removeCallbacks(update)
+        post(update)
+    }
+
     private fun updateGlass() {
         if (!showGlass) {
             setRenderEffect(null)
             return
         }
-        if (!isOnScreen || width == 0 || height == 0) return
-        val digits = TallDigits(TIME_HEIGHT * height)
+        if (!ticker.isRunning || width == 0 || height == 0) return
+
+        val size = style[GlassSetting.HEIGHT] * height
+        val digits = DigitShapes(
+            height = size,
+            width = size * style[GlassSetting.WIDTH],
+            stroke = size * style[GlassSetting.STROKE],
+            gap = size * style[GlassSetting.GAP],
+        )
         val outlines = digits.outlines(DateFormat.format("HH:mm", Date()).toString())
-        outlines.forEach { it.offset(width / 2f, height / 2f) }
+        val fit = fitToScreen(outlines)
+        outlines.forEach { it.transform(fit) }
         shapePaint.strokeWidth = 2 * digits.rounding
 
-        val bevel = digits.stroke * 0.36f
-        shader.setFloatUniform("bevel", bevel)
-        val shape = BitmapShader(shapeBitmap(outlines, bevel), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val maxDepth = digits.stroke / 2
+        shader.setFloatUniform("maxDepth", maxDepth)
+        shader.setFloatUniform("milk", style[GlassSetting.MILK])
+        shader.setFloatUniform("blur", style[GlassSetting.BLUR])
+        shader.setFloatUniform("refraction", style[GlassSetting.REFRACTION])
+        shader.setFloatUniform("shine", style[GlassSetting.SHINE])
+        val shape = BitmapShader(shapeBitmap(outlines, maxDepth), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         shape.filterMode = BitmapShader.FILTER_MODE_LINEAR
         shader.setInputBuffer("shape", shape)
         setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "background"))
     }
 
-    /** Rot: die Form. Grün: Höhe des Glases, am Rand 0. Blau: weicher Schatten. */
-    private fun shapeBitmap(outlines: List<Path>, bevel: Float): Bitmap {
+    /** Auf die Mitte des Displays. Zu breite Uhrzeiten werden schmaler, damit nichts abgeschnitten wird. */
+    private fun fitToScreen(outlines: List<Path>): Matrix {
+        val all = RectF()
+        val box = RectF()
+        for (outline in outlines) {
+            outline.computeBounds(box, true)
+            all.union(box)
+        }
+        val scaleX = min(1f, width * 0.96f / all.width())
+        return Matrix().apply {
+            setScale(scaleX, 1f)
+            postTranslate(width / 2f, height / 2f)
+        }
+    }
+
+    /** Rot: die Form. Grün: Abstand zum Rand, 1 bei [maxDepth]. */
+    private fun shapeBitmap(outlines: List<Path>, maxDepth: Float): Bitmap {
         val drawing = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(drawing)
         for (outline in outlines) canvas.drawPath(outline, shapePaint)
         val mask = alphaOf(drawing)
 
-        val blurred = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val offset = IntArray(2)
-        val blur = Paint().apply { maskFilter = BlurMaskFilter(SHADOW_BLUR, BlurMaskFilter.Blur.NORMAL) }
-        val blurredAlpha = drawing.extractAlpha(blur, offset)
-        Canvas(blurred).drawBitmap(blurredAlpha, offset[0].toFloat(), offset[1].toFloat(), Paint())
-        val shadow = alphaOf(blurred)
-
         val inside = BooleanArray(mask.size) { mask[it] > 127 }
         val depth = smooth(smooth(distanceInside(inside, width, height)))
         val pixels = IntArray(mask.size) { i ->
-            val glassHeight = (depth[i] / bevel).coerceAtMost(1f)
-            Color.rgb(mask[i], (glassHeight * 255).toInt(), shadow[i])
+            Color.rgb(mask[i], ((depth[i] / maxDepth).coerceAtMost(1f) * 255).toInt(), 0)
         }
         return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
     }
@@ -128,58 +142,60 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
     }
 
     private companion object {
-        /** Höhe der Ziffern im Verhältnis zum Display. */
-        const val TIME_HEIGHT = 0.72f
-
-        const val SHADOW_BLUR = 10f
-
         const val GLASS_SHADER = """
             uniform shader background;
             uniform shader shape;
-            uniform float bevel;
+            uniform float maxDepth;
+            uniform float milk;
+            uniform float blur;
+            uniform float refraction;
+            uniform float shine;
 
-            float glassHeight(float2 p) { return shape.eval(p).g; }
-
-            /** 1 bei x = 0, fällt zu beiden Seiten weich auf 0 ab. */
-            float stripe(float x, float halfWidth) { return 1.0 - smoothstep(0.0, halfWidth, abs(x)); }
+            float depthAt(float2 p) { return shape.eval(p).g * maxDepth; }
 
             half4 main(float2 p) {
+                float3 color = float3(background.eval(p).rgb);
                 float inside = shape.eval(p).r;
-
-                // Weicher Schatten, der die Schrift vom Hintergrund abhebt.
-                float3 color = float3(background.eval(p).rgb) * (1.0 - 0.3 * shape.eval(p - float2(0.0, 3.0)).b);
                 if (inside <= 0.0) return half4(half3(color), 1.0);
 
-                float h = glassHeight(p);
+                float depth = depthAt(p);
                 float2 slope = float2(
-                    glassHeight(p + float2(1.5, 0.0)) - glassHeight(p - float2(1.5, 0.0)),
-                    glassHeight(p + float2(0.0, 1.5)) - glassHeight(p - float2(0.0, 1.5)));
-                float2 inward = slope / max(length(slope), 0.02);
+                    depthAt(p + float2(1.5, 0.0)) - depthAt(p - float2(1.5, 0.0)),
+                    depthAt(p + float2(0.0, 1.5)) - depthAt(p - float2(0.0, 1.5)));
+                float2 inward = slope / max(length(slope), 0.3);
 
-                // Runder Rand wie ein Viertelkreis: innen flach, außen immer steiler.
-                float edge = 1.0 - h;
-                float curve = 1.0 - sqrt(max(0.0, 1.0 - edge * edge));
-                float2 q = p + inward * curve * bevel * 2.5;
+                // Gebogener Rand: Dort sieht man das Bild von weiter drüben, zusammengestaucht.
+                float rim = max(3.0, maxDepth * 0.55);
+                float edge = 1.0 - clamp(depth / rim, 0.0, 1.0);
+                float curve = edge * edge;
+                float2 bend = inward * curve * maxDepth * 2.2 * refraction;
 
-                // Innen nur ganz leicht weichgezeichnet, gerade genug für den Eindruck von Glas.
+                // Innen leicht weichgezeichnet.
                 float3 glass = float3(0.0);
-                for (int i = 0; i < 10; i++) {
+                for (int i = 0; i < 12; i++) {
                     float a = float(i) * 2.39996;
-                    float r = 3.2 * sqrt((float(i) + 0.5) / 10.0);
-                    glass += float3(background.eval(q + float2(cos(a), sin(a)) * r).rgb) / 10.0;
+                    float r = blur * sqrt((float(i) + 0.5) / 12.0);
+                    glass += float3(background.eval(p + bend + float2(cos(a), sin(a)) * r).rgb) / 12.0;
                 }
+                // Am Rand scharf und mit leichtem Farbsaum wie bei echtem Glas.
+                float3 sharp = float3(
+                    background.eval(p + bend * 0.92).r,
+                    background.eval(p + bend).g,
+                    background.eval(p + bend * 1.08).b);
+                glass = mix(glass, sharp, smoothstep(0.1, 0.6, edge));
+
+                // Milchig: dunkle Bilder werden heller, fast weiße etwas dunkler.
                 float grey = dot(glass, float3(0.299, 0.587, 0.114));
-                glass = mix(glass, float3(1.0), 0.11);
+                float bright = smoothstep(0.5, 0.9, grey);
+                float3 tint = float3(mix(1.0, 0.2, bright));
+                glass = mix(glass, tint, min(1.0, milk * (1.0 + 0.7 * bright)));
 
-                // Auf fast weißen Bildern wird das Glas dunkler statt heller.
-                glass *= 1.0 - 0.16 * smoothstep(0.65, 1.0, grey);
-
-                // Feine doppelte Lichtkante: außen hell, dann ein dunkler Saum, innen noch ein Schimmer.
-                float depth = h * bevel;
-                float light = abs(dot(inward, float2(0.5, 0.866)));
-                glass *= 1.0 - 0.14 * stripe(depth - 3.4, 1.6);
-                glass += stripe(depth - 5.6, 1.6) * 0.09;
-                glass += stripe(depth - 1.1, 1.3) * (0.18 + 0.38 * light);
+                // Glanz nur auf Kanten, die zum Licht links oben zeigen, schwächer gegenüber.
+                float facing = dot(-inward, float2(-0.6, -0.8));
+                float lit = facing > 0.0 ? pow(facing, 2.0) : 0.4 * pow(-facing, 3.0);
+                float line = 1.0 - smoothstep(0.8, 2.4, depth);
+                glass *= 1.0 + shine * 0.55 * facing * edge;
+                glass += shine * lit * (line + 0.35 * edge * edge);
 
                 return half4(half3(clamp(mix(color, glass, inside), 0.0, 1.0)), 1.0);
             }
