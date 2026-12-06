@@ -139,6 +139,7 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 | Lauter doppelt: GIF aus `/sdcard/Pictures/Uhr/GIF`, bis eine Taste gedrückt wird | erledigt |
 | Nachtmodus: nur eine gedimmte Uhr, wenn es dunkel ist | erledigt |
 | Startet nach dem Boot von selbst | erledigt |
+| Neue Bilder kommen per Syncthing vom PC | erledigt |
 
 Bauen und installieren (Android-SDK mit API 37 und JDK 21 vorausgesetzt):
 
@@ -151,6 +152,21 @@ adb shell cmd package set-home-activity dev.clockrevival.kiosk/.MainActivity
 
 Die letzte Zeile macht die App zum Startbildschirm. An die Android-Einstellungen kommt man weiterhin mit `adb shell am start -a android.settings.SETTINGS`.
 
+### Bilder vom PC abgleichen
+
+[Syncthing](https://syncthing.net/) hält den Bilder-Ordner auf der Uhr auf dem Stand des PCs, ohne Cloud. Auf der Uhr läuft dafür [Syncthing-Fork](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/).
+
+- Der PC sendet nur, die Uhr empfängt nur. Was am PC gelöscht wird, verschwindet auch auf der Uhr und liegt dort noch 14 Tage im Papierkorb.
+- Globale Suche, Relays und NAT sind auf beiden Seiten aus, der Abgleich bleibt im Heimnetz.
+- Auf der Uhr muss in den Einstellungen unter "Verhalten" der Autostart an sein.
+
+Den Speicherzugriff bekommt die App per ADB:
+
+```
+adb shell appops set com.github.catfriend1.syncthingfork MANAGE_EXTERNAL_STORAGE allow
+adb shell cmd deviceidle whitelist +com.github.catfriend1.syncthingfork
+```
+
 <!-- TODO: Screenshots, docs/images/ -->
 
 ## Quellen
@@ -161,5 +177,6 @@ Die letzte Zeile macht die App zum Startbildschirm. An die Android-Einstellungen
 - [LineageOS](https://lineageos.org/) und [Phh-Treble](https://github.com/phhusson/treble_experimentations): Grundlage des GSI
 - [postmarketOS-Wiki zur X04G](https://wiki.postmarketos.org/wiki/Xiaomi_Mi_Smart_Clock_(xiaomi-x04g)): Hardware-Details
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): Vorbild für die Lichtbrechung am Glasrand
+- [Syncthing](https://syncthing.net/) und [Syncthing-Fork](https://github.com/researchxxl/syncthing-android): Abgleich der Bilder
 
 Dies ist ein privates Bastelprojekt ohne Verbindung zu Xiaomi oder Google.

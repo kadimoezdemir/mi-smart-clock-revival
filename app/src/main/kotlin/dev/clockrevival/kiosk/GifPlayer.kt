@@ -59,6 +59,7 @@ class GifPlayer(private val view: ImageView, private val folder: File) {
     /** Im Ordner selbst und in seinen Unterordnern, egal wie die heißen. */
     private fun findGifs(): List<File> =
         folder.walk().maxDepth(2)
+            .onEnter { !it.name.startsWith(".") }
             .filter { it.isFile && !it.name.startsWith(".") && it.extension.equals("gif", ignoreCase = true) }
             .toList()
 }
