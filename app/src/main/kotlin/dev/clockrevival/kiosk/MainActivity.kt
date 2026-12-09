@@ -204,7 +204,11 @@ class MainActivity : Activity() {
 
     private fun onSynced(newPhotos: List<File>) {
         // Inzwischen dunkel oder nicht mehr im Vordergrund?
-        if (newPhotos.isEmpty() || isNight || !hasWindowFocus()) return
+        if (isNight || !hasWindowFocus()) return
+        if (newPhotos.isEmpty()) {
+            showMessage(getString(R.string.sync_nothing_new))
+            return
+        }
         val count = newPhotos.size
         showMessage(resources.getQuantityString(R.plurals.sync_new_photos, count, count))
         gifPlayer.stop()

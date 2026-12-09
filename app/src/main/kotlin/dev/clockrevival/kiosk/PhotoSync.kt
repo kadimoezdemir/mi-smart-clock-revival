@@ -75,7 +75,7 @@ class PhotoSync(
         const val KNOWN = "known"
 
         /** Der PC meldet neue Bilder erst nach rund 10 Sekunden, kurz nach dem Einschalten noch später. */
-        const val FIRST_PHOTO_MS = 60_000L
+        const val FIRST_PHOTO_MS = 30_000L
         const val NEXT_PHOTO_MS = 4_000L
         const val MAX_MS = 120_000L
     }

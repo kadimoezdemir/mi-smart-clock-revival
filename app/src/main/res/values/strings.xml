@@ -9,6 +9,7 @@
     <string name="order_shuffled">Zufällige Reihenfolge</string>
     <string name="order_by_name">Reihenfolge nach Name</string>
     <string name="sync_running">Sync</string>
+    <string name="sync_nothing_new">Keine neuen Bilder</string>
     <plurals name="sync_new_photos">
         <item quantity="one">%d neues Bild</item>
         <item quantity="other">%d neue Bilder</item>
