@@ -10,7 +10,7 @@ import kotlin.random.Random
 class PhotoFolder(private val dir: File) {
 
     /**
-     * Ohne Wert sind die Bilder nach Dateiname sortiert, sonst gemischt. Der gleiche Wert ergibt immer
+     * Ohne Wert sind die Bilder nach Dateiname sortiert wie im Windows-Explorer, sonst gemischt. Der gleiche Wert ergibt immer
      * die gleiche Reihenfolge, nur so kommt man mit "Bild zurück" wirklich zum vorigen Bild.
      */
     @Volatile
@@ -43,8 +43,9 @@ class PhotoFolder(private val dir: File) {
     }
 
     private fun order(): Comparator<File> {
-        val seed = shuffleSeed ?: return compareBy { it.name }
-        return compareBy({ Random(seed xor it.name.hashCode()).nextInt() }, { it.name })
+        val byName = compareBy<File, String>(ExplorerOrder) { it.name }
+        val seed = shuffleSeed ?: return byName
+        return compareBy<File> { Random(seed xor it.name.hashCode()).nextInt() }.then(byName)
     }
 
     private companion object {

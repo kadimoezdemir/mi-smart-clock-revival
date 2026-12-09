@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -90,6 +92,17 @@ class MainActivity : Activity() {
         slideshow.close()
         sounds.release()
         super.onDestroy()
+    }
+
+    /**
+     * Der Touchscreen ist defekt und meldet Berührungen, die es nicht gibt. Deshalb zählt er nicht.
+     * Die Maus im scrcpy-Fenster kommt nicht von ihm und funktioniert weiter.
+     */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val device = event.device
+        val fromTouchscreen = device != null && !device.isVirtual &&
+            device.supportsSource(InputDevice.SOURCE_TOUCHSCREEN)
+        return fromTouchscreen || super.dispatchTouchEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
