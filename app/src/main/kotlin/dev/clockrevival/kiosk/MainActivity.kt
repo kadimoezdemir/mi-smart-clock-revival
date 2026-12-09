@@ -67,7 +67,10 @@ class MainActivity : Activity() {
         sounds = ButtonSounds()
         gifPlayer = GifPlayer(findViewById(R.id.gif), folder)
         glassPanel = findViewById(R.id.glass_panel)
-        glassPanel.setUp(background.style, background::onStyleChanged)
+        glassPanel.setUp(background.style) {
+            background.onStyleChanged()
+            brightness.keepAwake()
+        }
         updateClock()
         brightness = Brightness(getSystemService(SensorManager::class.java), ::applyBrightness)
     }
@@ -128,15 +131,22 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         if (glassPanel.visibility == View.VISIBLE) {
             glassPanel.visibility = View.GONE
-        } else if (!isNight) {
+        } else if (isNight) {
+            brightness.keepAwake()
+        } else {
             if (!background.showGlass) toggleGlass()
             glassPanel.visibility = View.VISIBLE
         }
     }
 
     private fun onButton(button: ClockButton, time: Long) {
-        // Nachts ist kein Bild zu sehen, also auch nichts heimlich verstellen.
-        if (isNight) return
+        // Nachts weckt der erste Druck nur die Uhr, verstellt wird noch nichts.
+        val wasNight = isNight
+        brightness.keepAwake()
+        if (wasNight) {
+            sounds.play(button, Press.SINGLE)
+            return
+        }
         val press = gestures.onDown(button, time)
         sounds.play(button, press)
         when {

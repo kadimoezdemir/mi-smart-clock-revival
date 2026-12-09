@@ -11,8 +11,8 @@ android {
         // Die App läuft nur auf der Uhr, und die hat Android 13.
         minSdk = 33
         targetSdk = 33
-        versionCode = 15
-        versionName = "0.12.1"
+        versionCode = 16
+        versionName = "0.13.0"
 
         // Die Uhr kann nur 32 Bit.
         ndk {

@@ -142,7 +142,7 @@ Eine Kiosk-App in Kotlin, ohne zusätzliche Bibliotheken, weil die Uhr nur 1 GB 
 | Leiser doppelt: Bilder gemischt oder nach Dateiname, sortiert wie im Windows-Explorer | erledigt |
 | Leiser und Lauter zusammen: auf neue Bilder von Syncthing warten und gleich zeigen | erledigt |
 | Tastentöne, von der App selbst berechnet | erledigt |
-| Nachtmodus im Dunkeln: schwarzer Bildschirm, nur eine stark gedimmte Uhrzeit in fetten Ziffern wie bei einer Klappzahlenuhr | erledigt |
+| Nachtmodus im Dunkeln: schwarzer Bildschirm, nur eine stark gedimmte Uhrzeit in fetten Ziffern wie bei einer Klappzahlenuhr. Ein Tastendruck holt die Diashow für 5 Minuten zurück | erledigt |
 | Startet nach dem Boot von selbst | erledigt |
 | Neue Bilder kommen per Syncthing vom PC | erledigt |
 

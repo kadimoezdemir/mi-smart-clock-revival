@@ -29,6 +29,9 @@ class Brightness(
     private var level = Float.NaN
     private var isNight = false
 
+    /** Bis dahin bleibt die Diashow an, auch wenn es dunkel ist. */
+    private var awakeUntil = 0L
+
     fun start() {
         sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let {
             sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
@@ -43,6 +46,12 @@ class Brightness(
 
     fun toggleAlwaysFull() {
         alwaysFull = !alwaysFull
+        update()
+    }
+
+    /** Nach einem Tastendruck: [WAKE_MS] lang kein Nachtmodus, mit jedem weiteren Druck von vorn. */
+    fun keepAwake() {
+        awakeUntil = SystemClock.elapsedRealtime() + WAKE_MS
         update()
     }
 
@@ -61,7 +70,7 @@ class Brightness(
 
     private fun update() {
         val lux = nightDetector.averageLux
-        val newIsNight = nightDetector.isNight
+        val newIsNight = nightDetector.isNight && SystemClock.elapsedRealtime() >= awakeUntil
         val newLevel = when {
             newIsNight -> NIGHT_LEVEL
             alwaysFull || lux == null -> 1f
@@ -82,5 +91,6 @@ class Brightness(
         const val FULL_LUX = 300f
         const val MIN_DAY_LEVEL = 0.1f
         const val NIGHT_LEVEL = 0.004f
+        val WAKE_MS = java.util.concurrent.TimeUnit.MINUTES.toMillis(5)
     }
 }
