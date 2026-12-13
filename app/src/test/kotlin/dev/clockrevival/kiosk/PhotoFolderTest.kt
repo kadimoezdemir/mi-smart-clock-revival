@@ -1,3 +1,7 @@
+// Mi Smart Clock Revival - https://github.com/kadimoezdemir/mi-smart-clock-revival
+// Copyright (c) 2026 Kadim Özdemir
+// SPDX-License-Identifier: MIT
+
 package dev.clockrevival.kiosk
 
 import org.junit.Assert.assertEquals

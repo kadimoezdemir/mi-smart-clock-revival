@@ -1,4 +1,8 @@
-﻿<#
+﻿# Mi Smart Clock Revival - https://github.com/kadimoezdemir/mi-smart-clock-revival
+# Copyright (c) 2026 Kadim Özdemir
+# SPDX-License-Identifier: MIT
+
+<#
 Mirrors the clock in a scrcpy window and reopens it automatically after
 every reboot of the clock.
 

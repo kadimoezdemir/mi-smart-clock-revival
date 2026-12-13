@@ -7,6 +7,7 @@ Detailed documentation of the analysis, the changes made to the device and the a
 - [Installing LineageOS](#installing-lineageos)
 - [Device configuration](#device-configuration)
 - [App](#app)
+- [Photos and GIFs](#photos-and-gifs)
 - [Photo sync](#photo-sync)
 
 ## Hardware
@@ -50,7 +51,7 @@ With LineageOS the clock took over 5 minutes to boot, once ending in a kernel pa
 > [!WARNING]
 > Unlocking and flashing erases all data and can brick the device. Do not start without a complete backup.
 
-1. **Back up** the entire eMMC with mtkclient, including boot1, boot2, all partitions and checksums.
+1. **Back up** the entire eMMC with mtkclient, including boot1, boot2, all partitions and checksums. There is no official firmware download for the X04G, so this backup is the only way back. See [BackupFlash](https://github.com/octathorp/x04g_tools/blob/master/howtos/BackupFlash.md).
 2. **Unlock the bootloader** with mtkclient. The clock then shows "Orange State" on every boot.
 
    ```
@@ -58,7 +59,13 @@ With LineageOS the clock took over 5 minutes to boot, once ending in a kernel pa
    mtk da seccfg unlock
    ```
 
-3. **Flash LineageOS** via fastboot. This project uses a LineageOS 20 GSI (Android 13, variant `a64_bvS`: 32-bit userspace, no Google apps, with su).
+3. **Prepare the images.** This project uses a LineageOS 20 GSI (Android 13, variant `a64_bvS`: 32-bit userspace, no Google apps, with su). The images are built from your own backup as described in [WorkingWithGSI](https://github.com/octathorp/x04g_tools/blob/master/howtos/WorkingWithGSI.md):
+
+   - `super.img`: the original super partition with the GSI as its system image
+   - `boot.img`: the original boot partition with a changed kernel command line. It sets SELinux to permissive, without which the GSI does not boot
+   - `vbmeta.img`: the vbmeta partition image, flashed with verification disabled in the next step
+
+4. **Flash the images** via fastboot.
 
    ```
    fastboot flash super super.img
@@ -67,7 +74,17 @@ With LineageOS the clock took over 5 minutes to boot, once ending in a kernel pa
    fastboot -w
    ```
 
-4. **Apply basic settings** via ADB: 24-hour format, screen stays on while plugged in, animations off.
+5. **Apply basic settings** via ADB: 24-hour format, screen stays on while plugged in, animations off.
+
+   ```
+   adb shell settings put system time_12_24 24
+   adb shell settings put global stay_on_while_plugged_in 7
+   adb shell settings put global window_animation_scale 0
+   adb shell settings put global transition_animation_scale 0
+   adb shell settings put global animator_duration_scale 0
+   ```
+
+Root access and permissive SELinux lower the security of the device. It should only be used in a trusted home network.
 
 Firmware images and backups are deliberately not part of this repository, see [Credits](../README.md#credits).
 
@@ -117,10 +134,18 @@ The defective touchscreen reports touches that never happened. LineageOS can int
 adb shell content insert --uri content://lineagesettings/system --bind name:s:double_tap_sleep_gesture --bind value:s:0
 ```
 
+### Operating the clock without touch
+
+[scrcpy](https://github.com/Genymobile/scrcpy) mirrors the screen to a PC, where the clock can be controlled with the mouse, for example to connect to Wi-Fi. [scrcpy-watch.ps1](../tools/scrcpy-watch.ps1) opens the window automatically after every reboot of the clock:
+
+```
+powershell -ExecutionPolicy Bypass -File tools\scrcpy-watch.ps1 -ScrcpyDir C:\scrcpy
+```
+
 ## App
 
-- **Photos** are read from `/sdcard/Pictures/Uhr` and change every 5 minutes, GIFs from `/sdcard/Pictures/Uhr/GIF`. Sorting by name matches Windows Explorer.
-- **Glass clock:** an AGSL shader refracts the photo behind the digits. Size, stroke, milkiness and refraction are adjustable via right click in the [scrcpy](https://github.com/Genymobile/scrcpy) window.
+- **Slideshow:** the photo changes every 5 minutes. Sorting by name matches Windows Explorer.
+- **Glass clock:** an AGSL shader refracts the photo behind the digits. Size, stroke, milkiness and refraction are adjustable via right click in the scrcpy window.
 - **Night mode** starts when the light sensor reports darkness and shows only a heavily dimmed clock. Pressing a button brings the slideshow back for 5 minutes.
 - **Button sounds** are synthesized by the app and differ for each button and gesture.
 - **Touch input** from the defective touchscreen is ignored. Mouse input via scrcpy still works.
@@ -128,7 +153,7 @@ adb shell content insert --uri content://lineagesettings/system --bind name:s:do
 
 ### Building and installing
 
-Requires the Android SDK with API level 37 and JDK 21.
+Requires the Android SDK with API level 37 and JDK 21. Outside Android Studio, the environment variable `ANDROID_HOME` must point to the SDK.
 
 ```
 ./gradlew assembleDebug
@@ -139,12 +164,42 @@ adb shell cmd package set-home-activity dev.clockrevival.kiosk/.MainActivity
 
 The last command makes the app the home screen. The Android settings remain accessible with `adb shell am start -a android.settings.SETTINGS`.
 
+## Photos and GIFs
+
+The repository contains no photos. The app reads them from a fixed folder on the clock:
+
+| Content | Folder on the clock | Formats |
+| --- | --- | --- |
+| Photos | `/sdcard/Pictures/Uhr` | JPG, PNG, WebP, HEIC |
+| GIFs | `/sdcard/Pictures/Uhr/GIF` | GIF |
+
+- Photos must be directly in the folder, subfolders are not searched.
+- GIFs can also be in the main folder or in a subfolder with another name. If there are several, the app picks one at random.
+- The display has an aspect ratio of 5:3. Other photos are cropped to the center.
+
+Create the folders and copy files from a PC, replacing the example path with your own folder:
+
+```
+adb shell mkdir -p /sdcard/Pictures/Uhr/GIF
+adb push "C:\Path\to\your\photos\." /sdcard/Pictures/Uhr/
+```
+
+"Uhr" is German for clock. To use another folder name, change `PHOTO_FOLDER` in [MainActivity.kt](../app/src/main/kotlin/dev/clockrevival/kiosk/MainActivity.kt).
+
 ## Photo sync
+
+Optional, as an alternative to copying files manually.
 
 [Syncthing](https://syncthing.net/) keeps the photo folder on the clock in sync with a folder on the PC, without a cloud service. The clock runs [Syncthing-Fork](https://f-droid.org/packages/com.github.catfriend1.syncthingfork/).
 
-- The PC only sends, the clock only receives. Photos deleted on the PC are also removed from the clock, where they are kept in a trash folder for 14 days.
-- Global discovery, relays and NAT traversal are disabled on both sides, so all traffic stays on the local network.
+1. Create a photo folder anywhere on the PC, with a subfolder `GIF` for GIFs.
+2. Add this folder to Syncthing on the PC with the type "Send Only" and share it with the clock.
+3. Accept the folder on the clock with the type "Receive Only" and the path `/storage/emulated/0/Pictures/Uhr`.
+
+Notes:
+
+- The PC only sends, the clock only receives. Photos deleted on the PC are also removed from the clock, where this setup keeps them in a trash folder for 14 days (file versioning on the clock).
+- Global discovery, relays and NAT traversal can be disabled on both sides, so that all traffic stays on the local network.
 - Autostart must be enabled in the behavior settings of the app on the clock.
 
 Storage access is granted via ADB:

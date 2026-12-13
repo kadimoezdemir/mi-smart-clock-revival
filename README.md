@@ -36,6 +36,10 @@ This project unlocks the bootloader, installs Android 13 and adds an app designe
 | Volume up | Next photo | Animated GIF background |
 | Both volume buttons | Check for new photos | |
 
+## Adding photos and GIFs
+
+The app shows the photos from `Pictures/Uhr` on the clock and GIFs from `Pictures/Uhr/GIF`. Files can be copied via USB or synced automatically from any folder on a PC. The [technical guide](docs/guide.md#photos-and-gifs) describes both options.
+
 ## Gallery
 
 <p align="center">
@@ -63,4 +67,6 @@ The [technical guide](docs/guide.md) covers the hardware, the analysis of each p
 
 ## License
 
-The code is released under the [MIT License](LICENSE). This project is not affiliated with Xiaomi or Google.
+The code is released under the [MIT License](LICENSE). Copies and derived versions must keep the copyright notice, which is included at the top of the source files together with a link to this repository.
+
+This project is not affiliated with Xiaomi or Google.

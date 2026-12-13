@@ -1,3 +1,7 @@
+// Mi Smart Clock Revival - https://github.com/kadimoezdemir/mi-smart-clock-revival
+// Copyright (c) 2026 Kadim Özdemir
+// SPDX-License-Identifier: MIT
+
 package dev.clockrevival.kiosk
 
 import android.app.Activity
@@ -59,7 +63,7 @@ class MainActivity : Activity() {
         noPhotosView = findViewById(R.id.no_photos)
 
         val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-        val folder = File(pictures, "Uhr")
+        val folder = File(pictures, PHOTO_FOLDER)
         val photos = PhotoFolder(folder)
         slideshow = Slideshow(photos, ::showPhoto)
         slideshow.setShuffled(getPreferences(MODE_PRIVATE).getBoolean(SHUFFLED, false))
@@ -267,6 +271,9 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        /** Folder inside "Pictures" on the clock, "Uhr" is German for clock. GIFs may be in a subfolder. */
+        const val PHOTO_FOLDER = "Uhr"
+
         const val GLASS = "glass"
         const val SHUFFLED = "shuffled"
     }
