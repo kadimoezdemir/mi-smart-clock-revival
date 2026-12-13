@@ -55,4 +55,6 @@ The [technical guide](docs/guide.md) covers the hardware, the analysis of each p
 - [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass): reference for the edge refraction
 - [Syncthing](https://syncthing.net/) and [Syncthing-Fork](https://github.com/researchxxl/syncthing-android): photo sync
 
-This project is not affiliated with Xiaomi or Google.
+## License
+
+The code is released under the [MIT License](LICENSE). This project is not affiliated with Xiaomi or Google.
