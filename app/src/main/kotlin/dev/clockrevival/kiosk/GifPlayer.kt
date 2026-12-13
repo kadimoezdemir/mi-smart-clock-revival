@@ -6,11 +6,9 @@ package dev.clockrevival.kiosk
 
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
-import android.util.Log
 import android.view.View
 import android.widget.ImageView
 import java.io.File
-import java.io.IOException
 import kotlin.concurrent.thread
 
 /** Plays a GIF in [view], looping until [stop]. Picks one at random if there are several. */
@@ -52,11 +50,10 @@ class GifPlayer(private val view: ImageView, private val folder: File) {
 
     private fun load(): AnimatedImageDrawable? {
         val file = findGifs().randomOrNull() ?: return null
-        return try {
-            ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) as? AnimatedImageDrawable
-        } catch (e: IOException) {
-            Log.w("Kiosk", "Cannot read GIF: ${file.name}", e)
-            null
+        return decodeOrNull(file) {
+            ImageDecoder.decodeDrawable(ImageDecoder.createSource(it)) { _, info, _ ->
+                require(maxOf(info.size.width, info.size.height) <= MAX_SIDE) { "Too large: ${info.size}" }
+            } as? AnimatedImageDrawable
         }
     }
 
@@ -66,4 +63,9 @@ class GifPlayer(private val view: ImageView, private val folder: File) {
             .onEnter { !it.name.startsWith(".") }
             .filter { it.isFile && !it.name.startsWith(".") && it.extension.equals("gif", ignoreCase = true) }
             .toList()
+
+    private companion object {
+        /** Larger GIFs use so much memory that Android stops other apps, Syncthing among them. */
+        const val MAX_SIDE = 2000
+    }
 }

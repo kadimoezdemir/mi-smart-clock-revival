@@ -74,7 +74,7 @@ With LineageOS the clock took over 5 minutes to boot, once ending in a kernel pa
    fastboot -w
    ```
 
-5. **Apply basic settings** via ADB: 24-hour format, screen stays on while plugged in, animations off.
+5. **Apply basic settings** via ADB: 24-hour format, screen stays on while plugged in, animations and Bluetooth off.
 
    ```
    adb shell settings put system time_12_24 24
@@ -82,11 +82,18 @@ With LineageOS the clock took over 5 minutes to boot, once ending in a kernel pa
    adb shell settings put global window_animation_scale 0
    adb shell settings put global transition_animation_scale 0
    adb shell settings put global animator_duration_scale 0
+   adb shell cmd bluetooth_manager disable
    ```
 
-Root access and permissive SELinux lower the security of the device. It should only be used in a trusted home network.
-
 Firmware images and backups are deliberately not part of this repository, see [Credits](../README.md#credits).
+
+### Security
+
+The modified clock is less protected than a regular Android device:
+
+- The GSI used here has the security patch level of November 2022. Later fixes are missing, for example for [CVE-2023-45866](https://source.android.com/docs/security/bulletin/2023-12-01), which lets attackers within Bluetooth range inject keystrokes. Keep Bluetooth off, the app does not need it.
+- Root access and permissive SELinux weaken the protection between apps. Use the clock only in a trusted home network and install only apps you trust.
+- Anyone with physical access can read all data via USB, including the photos and the Wi-Fi password. Erase the clock before giving it away.
 
 ## Device configuration
 
@@ -176,6 +183,7 @@ The repository contains no photos. The app reads them from a fixed folder on the
 - Photos must be directly in the folder, subfolders are not searched.
 - GIFs can also be in the main folder or in a subfolder with another name. If there are several, the app picks one at random.
 - The display has an aspect ratio of 5:3. Other photos are cropped to the center.
+- Damaged files and extreme proportions are skipped. GIFs can be up to 2000 pixels wide and high.
 
 Create the folders and copy files from a PC, replacing the example path with your own folder:
 

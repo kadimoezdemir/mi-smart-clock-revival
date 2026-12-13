@@ -11,8 +11,8 @@ android {
         // The app only runs on the clock, which has Android 13.
         minSdk = 33
         targetSdk = 33
-        versionCode = 17
-        versionName = "0.13.1"
+        versionCode = 18
+        versionName = "0.13.2"
 
         // The clock only supports 32 bit.
         ndk {
