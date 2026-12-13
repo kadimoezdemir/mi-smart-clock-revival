@@ -12,6 +12,12 @@ The touchscreen of the device had failed, and after a factory reset the Google H
 
 This project unlocks the bootloader, installs Android 13 and adds an app designed for this hardware. Everything is operated with the three physical buttons, so the defective touchscreen is not needed.
 
+## Demo
+
+| Controls | Night mode |
+| --- | --- |
+| <video src="https://github.com/user-attachments/assets/b21f993d-44d5-4c15-b48b-64d46863e8ee" controls></video> | <video src="https://github.com/user-attachments/assets/e646d240-90f2-4875-88f5-600d8b1ef3e8" controls></video> |
+
 ## Features
 
 - Photo slideshow with a clock overlay
