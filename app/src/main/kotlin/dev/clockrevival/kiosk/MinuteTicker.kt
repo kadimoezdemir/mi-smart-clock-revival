@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 
-/** Meldet sich zu jeder vollen Minute, solange [isRunning] wahr ist. */
+/** Fires at the start of every minute while [isRunning] is true. */
 class MinuteTicker(private val context: Context, private val onTick: () -> Unit) {
 
     var isRunning = false

@@ -31,7 +31,7 @@
                 android:visibility="gone" />
         </dev.clockrevival.kiosk.GlassBackground>
 
-        <!-- Der Verlauf hält die Uhr auch auf hellen Bildern lesbar. -->
+        <!-- The gradient keeps the clock readable on bright photos. -->
         <LinearLayout
             android:id="@+id/slim_clock"
             android:layout_width="match_parent"
@@ -42,7 +42,7 @@
             android:paddingTop="14dp"
             android:paddingBottom="40dp">
 
-            <!-- TextClock aktualisiert sich selbst. Beide Formate gleich = immer 24 Stunden. -->
+            <!-- TextClock updates itself. Identical formats mean it always shows 24-hour time. -->
             <TextClock
                 style="@style/ClockText"
                 android:fontFamily="sans-serif-light"
@@ -70,7 +70,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Nachtmodus: nur die Uhr, gedimmt wird über die Hintergrundbeleuchtung. -->
+    <!-- Night mode: only the clock, dimmed via the backlight. -->
     <dev.clockrevival.kiosk.NightClockView
         android:id="@+id/night"
         android:layout_width="match_parent"

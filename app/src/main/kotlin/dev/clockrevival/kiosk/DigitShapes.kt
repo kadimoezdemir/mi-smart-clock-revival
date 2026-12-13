@@ -9,13 +9,13 @@ import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * Ziffern als Linien, die überall gleich dick gezeichnet werden. Eine normale Schrift in die Länge
- * zu ziehen geht nicht, die Querstriche würden dabei viel dicker als die Längsstriche.
+ * Digits as lines drawn with a constant stroke width. Stretching a regular font vertically
+ * does not work: the horizontal strokes would become much thicker than the vertical ones.
  *
- * @param width Breite einer Ziffer ohne die Strichdicke
- * @param space Breite eines Leerzeichens, der Abstand kommt auf beiden Seiten dazu
- * @param rounding Halbmesser der leicht runden Strichenden
- * @param heavy für fette Ziffern: die 1 bekommt eine geschwungene Fahne
+ * @param width width of a digit, excluding the stroke width
+ * @param space width of a space, the gap is added on both sides
+ * @param rounding radius of the slightly rounded stroke ends
+ * @param heavy for bold digits: the 1 gets a curved flag
  */
 class DigitShapes(
     height: Float,
@@ -26,7 +26,7 @@ class DigitShapes(
     val rounding: Float = stroke * 0.14f,
     private val heavy: Boolean = false,
 ) {
-    // Maße der Mittellinien, der Strich ragt auf jeder Seite noch um stroke / 2 darüber hinaus.
+    // Dimensions of the center lines, the stroke extends stroke / 2 beyond them on each side.
     private val w = width
     private val h = height - stroke
     private val r = w / 2
@@ -40,7 +40,7 @@ class DigitShapes(
         strokeJoin = Paint.Join.MITER
     }
 
-    /** Umrisse der Striche, um (0, 0) zentriert. Noch ohne [rounding], das kommt als runder Rand dazu. */
+    /** Stroke outlines, centered at (0, 0). Without [rounding], which is added later as a round border. */
     fun outlines(text: String): List<Path> {
         val result = mutableListOf<Path>()
         var x = 0f
@@ -75,12 +75,12 @@ class DigitShapes(
         return outlines to width + stroke
     }
 
-    /** Die Fahne der 1 ragt oben etwas heraus und wird hiermit bündig abgeschnitten. */
+    /** The flag of the 1 sticks out slightly at the top and is cut off flush with this. */
     private fun box(width: Float) = Path().apply {
         addRect(rounding, rounding, width + stroke - rounding, h + stroke - rounding, Path.Direction.CW)
     }
 
-    /** Ziffern mit schrägen Strichen: Ecken im Uhrzeigersinn, dazu die Breite. Null, wenn [lines] zuständig ist. */
+    /** Digits with diagonal strokes: corners in clockwise order, plus the width. Null if [lines] handles the digit. */
     private fun polygons(char: Char): Pair<List<List<PointF>>, Float>? {
         val s = stroke
         val bottom = h + s
@@ -103,7 +103,7 @@ class DigitShapes(
                 val barBottom = barTop + s * 0.93f
                 val slopeEnd = barTop + s * 0.2f
                 val holeTop = s * 1.45f
-                // Außen- und Innenkante des schrägen Strichs sind parallel.
+                // The outer and inner edges of the diagonal stroke are parallel.
                 val thickness = s * 0.92f
                 val topLeft = (stemLeft - thickness) / (1 - holeTop / slopeEnd)
                 fun slope(y: Float) = topLeft * (1 - y / slopeEnd)
@@ -133,7 +133,7 @@ class DigitShapes(
 
     private fun polygon(vararg xy: Float) = xy.toList().chunked(2) { (x, y) -> PointF(x, y) }
 
-    /** Alle Kanten um [rounding] nach innen geschoben. */
+    /** All edges moved inwards by [rounding]. */
     private fun shrunk(corners: List<PointF>): Path {
         val path = Path()
         corners.forEachIndexed { i, corner ->
@@ -145,7 +145,7 @@ class DigitShapes(
             val dy1 = (corner.y - before.y) / length1
             val dx2 = (after.x - corner.x) / length2
             val dy2 = (after.y - corner.y) / length2
-            // Der Punkt, der von beiden Kanten den Abstand rounding hat.
+            // The point at a distance of rounding from both edges.
             val scale = rounding / (1 + dx1 * dx2 + dy1 * dy2)
             val x = corner.x - (dy1 + dy2) * scale
             val y = corner.y + (dx1 + dx2) * scale
@@ -216,7 +216,7 @@ class DigitShapes(
         else -> emptyList()
     }
 
-    /** So weit ragen gerade Enden über die Mittellinie der Nachbarstriche hinaus. */
+    /** How far straight ends extend beyond the center line of adjacent strokes. */
     private val tip get() = end - rounding
 
     private fun line(draw: Path.() -> Unit) = Path().apply(draw)
@@ -224,13 +224,13 @@ class DigitShapes(
     private fun loop(top: Float, bottom: Float, inset: Float = 0f) =
         Path().apply { addRoundRect(inset, top, w - inset, bottom, r - inset, r - inset, Path.Direction.CW) }
 
-    /** Schräger Strich der 2. Seine linke Kante endet genau an der oberen linken Ecke des Querstrichs. */
+    /** Diagonal stroke of the 2. Its left edge ends exactly at the top left corner of the base. */
     private fun Path.slopeToBase() {
         val startX = w * 0.7f
         val startY = h * 0.566f
         var endX = 0f
         var endY = h
-        // Wo der Strich endet, hängt von seiner Neigung ab und umgekehrt.
+        // Where the stroke ends depends on its slope, and vice versa.
         repeat(5) {
             val length = hypot(startX - endX, endY - startY)
             endX = -tip + tip * (endY - startY) / length
@@ -241,9 +241,9 @@ class DigitShapes(
         lineTo(endX, endY)
     }
 
-    /** Halbkreis oben, von links nach rechts. */
+    /** Upper semicircle, from left to right. */
     private fun Path.arch(top: Float) = arcTo(RectF(0f, top, w, top + w), 180f, 180f)
 
-    /** Halbkreis unten, von rechts nach links. */
+    /** Lower semicircle, from right to left. */
     private fun Path.bowl(bottom: Float) = arcTo(RectF(0f, bottom - w, w, bottom), 0f, 180f)
 }

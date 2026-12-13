@@ -10,8 +10,8 @@ import android.view.View
 import java.util.Date
 
 /**
- * Die Uhr im Nachtmodus: fette Ziffern mit einem Spalt in der Mitte wie bei einer Klappzahlenuhr.
- * Zeichnet nur einmal pro Minute neu.
+ * The night mode clock: bold digits with a gap in the middle, like a flip clock.
+ * Redraws only once per minute.
  */
 class NightClockView(context: Context, attrs: AttributeSet) : View(context, attrs) {
 

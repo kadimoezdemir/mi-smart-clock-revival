@@ -12,8 +12,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 /**
- * Wechselt die Bilder von selbst und auf Tastendruck. Geladen wird im Hintergrund,
- * [onPhoto] läuft im Haupt-Thread und bekommt null, wenn es kein Bild gibt.
+ * Changes the photos automatically and on button presses. Loading happens in the background,
+ * [onPhoto] runs on the main thread and receives null if there is no photo.
  */
 class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) -> Unit) {
 
@@ -24,7 +24,7 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) 
 
     private var isRunning = false
 
-    /** Nur im Lade-Thread benutzen. */
+    /** Use on the loader thread only. */
     private var current: File? = null
 
     fun next() = show(folder::after)
@@ -33,7 +33,7 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) 
 
     fun show(file: File) = show { file }
 
-    /** Mischt die Bilder neu oder sortiert sie wieder. Schon gedrückte Tasten gelten noch für die alte Reihenfolge. */
+    /** Shuffles the photos or sorts them again. Buttons already pressed still apply to the old order. */
     fun setShuffled(shuffled: Boolean) = loader.execute {
         folder.shuffleSeed = if (shuffled) Random.nextInt() else null
     }
@@ -43,7 +43,7 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) 
         mainHandler.removeCallbacks(autoAdvance)
     }
 
-    /** Lässt das aktuelle Bild stehen und zählt die Zeit neu. */
+    /** Keeps the current photo and restarts the timer. */
     fun resume() {
         isRunning = true
         advanceIn(INTERVAL_MS)
@@ -55,20 +55,20 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) 
     }
 
     private fun show(pick: (File?) -> File?) {
-        // Nach einem Tastendruck bleibt das Bild wieder die volle Zeit stehen.
+        // After a button press the photo stays for the full interval again.
         resume()
 
         waiting.incrementAndGet()
         loader.execute {
             val newerRequest = waiting.decrementAndGet() > 0
             if (newerRequest) {
-                // Bei schnellem Drücken nur weiterzählen, geladen wird erst das letzte Bild.
+                // On rapid presses only keep counting, just the last photo is loaded.
                 current = pick(current)
             } else {
                 val photo = loadNext(pick)
                 mainHandler.post {
                     onPhoto(photo)
-                    // Kurz nach dem Einschalten ist der Speicher noch nicht bereit.
+                    // Shortly after booting the storage is not ready yet.
                     if (photo == null && isRunning) advanceIn(RETRY_MS)
                 }
             }
@@ -87,7 +87,7 @@ class Slideshow(private val folder: PhotoFolder, private val onPhoto: (Bitmap?) 
             try {
                 return loadPhoto(file)
             } catch (e: IOException) {
-                Log.w(TAG, "Bild übersprungen: ${file.name}", e)
+                Log.w(TAG, "Skipped photo: ${file.name}", e)
             }
         }
         return null

@@ -24,7 +24,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Startbildschirm der Uhr: Android startet die App nach dem Einschalten von selbst. -->
+            <!-- Home screen of the clock: Android starts the app automatically after booting. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

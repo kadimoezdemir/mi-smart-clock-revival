@@ -7,7 +7,7 @@ import org.junit.Test
 class DistanceFieldTest {
 
     @Test
-    fun `stimmt mit der einfachen Rechnung ueberein`() {
+    fun `matches the brute force calculation`() {
         val width = 23
         val height = 17
         val inside = BooleanArray(width * height) { i ->

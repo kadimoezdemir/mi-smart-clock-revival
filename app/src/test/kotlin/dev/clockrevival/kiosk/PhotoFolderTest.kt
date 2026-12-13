@@ -21,7 +21,7 @@ class PhotoFolderTest {
         folder = PhotoFolder(temp.root)
     }
 
-    private fun addPhotos(count: Int) = repeat(count) { temp.newFile("bild%02d.jpg".format(it)) }
+    private fun addPhotos(count: Int) = repeat(count) { temp.newFile("photo%02d.jpg".format(it)) }
 
     private fun oneRound(step: (File?) -> File?): List<String> {
         var current: File? = null
@@ -29,19 +29,19 @@ class PhotoFolderTest {
     }
 
     @Test
-    fun `leerer Ordner`() {
+    fun `empty folder`() {
         assertNull(folder.after(null))
     }
 
     @Test
-    fun `ohne Mischen nach Dateiname`() {
+    fun `sorted by file name without shuffling`() {
         addPhotos(20)
         val names = oneRound(folder::after)
         assertEquals(names.sorted(), names)
     }
 
     @Test
-    fun `gemischt kommt jedes Bild genau einmal dran`() {
+    fun `shuffled order shows every photo exactly once`() {
         addPhotos(20)
         folder.shuffleSeed = 7
         val names = oneRound(folder::after)
@@ -50,14 +50,14 @@ class PhotoFolderTest {
     }
 
     @Test
-    fun `gemischt führt zurück wieder zum vorigen Bild`() {
+    fun `going back in shuffled order returns to the previous photo`() {
         addPhotos(20)
         folder.shuffleSeed = 7
         assertEquals(oneRound(folder::after), oneRound(folder::before).reversed())
     }
 
     @Test
-    fun `jedes Mischen ergibt eine andere Reihenfolge`() {
+    fun `every shuffle gives a different order`() {
         addPhotos(20)
         folder.shuffleSeed = 1
         val first = oneRound(folder::after)
@@ -66,11 +66,11 @@ class PhotoFolderTest {
     }
 
     @Test
-    fun `angefangene und fremde Dateien zählen nicht`() {
-        temp.newFile("bild.jpg")
-        temp.newFile(".syncthing.neu.jpg.tmp")
+    fun `ignores partial and unrelated files`() {
+        temp.newFile("photo.jpg")
+        temp.newFile(".syncthing.new.jpg.tmp")
         temp.newFile("text.txt")
-        assertEquals(listOf("bild.jpg"), folder.photos().map { it.name })
+        assertEquals(listOf("photo.jpg"), folder.photos().map { it.name })
         assertEquals(true, folder.isReceiving())
     }
 }

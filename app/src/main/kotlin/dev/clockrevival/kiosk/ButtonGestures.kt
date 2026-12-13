@@ -2,14 +2,14 @@ package dev.clockrevival.kiosk
 
 enum class Press { SINGLE, DOUBLE, BOTH_OUTER }
 
-/** Erkennt Doppelklicks und wenn Leiser und Lauter zusammen gedrückt werden. Zeiten in Millisekunden. */
+/** Detects double clicks and both volume buttons pressed together. Times are in milliseconds. */
 class ButtonGestures {
 
     private var lastButton: ClockButton? = null
     private var lastTime = 0L
     private val held = mutableSetOf<ClockButton>()
 
-    /** Der erste Druck gilt immer sofort als [Press.SINGLE], erst der zweite kann mehr daraus machen. */
+    /** The first press always counts as [Press.SINGLE] right away, only the second can turn it into more. */
     fun onDown(button: ClockButton, time: Long): Press {
         val previous = lastButton
         val pause = time - lastTime
@@ -36,7 +36,7 @@ class ButtonGestures {
     companion object {
         fun doublePressTime(button: ClockButton) = if (button == ClockButton.MIDDLE) 500L else 400L
 
-        /** So schnell nacheinander trifft man zwei verschiedene Tasten nur mit Absicht. */
+        /** Nobody hits two different buttons this quickly by accident. */
         private const val BOTH_MS = 150L
         private const val BOTH_HELD_MS = 600L
     }

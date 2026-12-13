@@ -4,26 +4,26 @@ import java.io.File
 import kotlin.random.Random
 
 /**
- * Die Bilder der Diashow. Der Ordner wird jedes Mal neu gelesen, damit neue und
- * gelöschte Bilder ohne Neustart berücksichtigt werden.
+ * The slideshow photos. The folder is read again every time, so that added and
+ * deleted photos are picked up without a restart.
  */
 class PhotoFolder(private val dir: File) {
 
     /**
-     * Ohne Wert sind die Bilder nach Dateiname sortiert wie im Windows-Explorer, sonst gemischt. Der gleiche Wert ergibt immer
-     * die gleiche Reihenfolge, nur so kommt man mit "Bild zurück" wirklich zum vorigen Bild.
+     * Without a value the photos are sorted by file name like in Windows Explorer, otherwise shuffled. The same value always
+     * gives the same order, which is what makes "previous photo" return to the actual previous one.
      */
     @Volatile
     var shuffleSeed: Int? = null
 
-    /** Das Bild nach [current]. Nach dem letzten geht es von vorn los. */
+    /** The photo after [current]. Wraps around after the last one. */
     fun after(current: File?): File? {
         val order = order()
         val photos = photos().sortedWith(order)
         return photos.firstOrNull { current != null && order.compare(it, current) > 0 } ?: photos.firstOrNull()
     }
 
-    /** Das Bild vor [current]. Vor dem ersten kommt das letzte. */
+    /** The photo before [current]. Wraps around before the first one. */
     fun before(current: File?): File? {
         val order = order()
         val photos = photos().sortedWith(order)
@@ -35,7 +35,7 @@ class PhotoFolder(private val dir: File) {
             .orEmpty()
             .toList()
 
-    /** Ob gerade ein Bild ankommt. Syncthing legt es bis zum Ende als ".syncthing.….tmp" ab. */
+    /** Whether a photo is being received. Syncthing stores it as ".syncthing.….tmp" until it is complete. */
     fun isReceiving(): Boolean {
         val recently = System.currentTimeMillis() - 10_000
         val unfinished = dir.listFiles { file -> file.name.startsWith(".syncthing.") }.orEmpty()

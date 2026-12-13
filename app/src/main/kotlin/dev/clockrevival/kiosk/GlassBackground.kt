@@ -19,8 +19,8 @@ import java.util.Date
 import kotlin.math.min
 
 /**
- * Enthält das Bild oder GIF und legt auf Wunsch die Uhrzeit aus Glas darüber, nach dem Vorbild von
- * Apples "Liquid Glass": innen fast klar, nur am Rand bricht sich der Hintergrund.
+ * Holds the photo or GIF and can draw the time in glass on top, modeled on
+ * Apple's "Liquid Glass": almost clear inside, the background is only refracted at the edges.
  */
 class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(context, attrs) {
 
@@ -54,7 +54,7 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
         updateGlass()
     }
 
-    /** Nach einer Änderung an [style]. Schnelle Änderungen hintereinander werden zusammengefasst. */
+    /** Call after changing [style]. Changes in quick succession are combined. */
     fun onStyleChanged() {
         removeCallbacks(update)
         post(update)
@@ -91,7 +91,7 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
         setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "background"))
     }
 
-    /** Auf die Mitte des Displays. Zu breite Uhrzeiten werden schmaler, damit nichts abgeschnitten wird. */
+    /** Centered on the display. Times that are too wide are narrowed so nothing is cut off. */
     private fun fitToScreen(outlines: List<Path>): Matrix {
         val all = RectF()
         val box = RectF()
@@ -106,7 +106,7 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
         }
     }
 
-    /** Rot: die Form. Grün: Abstand zum Rand, 1 bei [maxDepth]. */
+    /** Red: the shape. Green: distance to the edge, 1 at [maxDepth]. */
     private fun shapeBitmap(outlines: List<Path>, maxDepth: Float): Bitmap {
         val drawing = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(drawing)
@@ -128,7 +128,7 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
         return pixels
     }
 
-    /** Mittelt über 3x3 Pixel, sonst wirft die Glaskante Treppenstufen. */
+    /** Averages over 3x3 pixels, otherwise the glass edge looks jagged. */
     private fun smooth(values: FloatArray): FloatArray {
         val result = FloatArray(values.size)
         for (y in 1 until height - 1) for (x in 1 until width - 1) {
@@ -164,33 +164,33 @@ class GlassBackground(context: Context, attrs: AttributeSet) : FrameLayout(conte
                     depthAt(p + float2(0.0, 1.5)) - depthAt(p - float2(0.0, 1.5)));
                 float2 inward = slope / max(length(slope), 0.3);
 
-                // Gebogener Rand: Dort sieht man das Bild von weiter drüben, zusammengestaucht.
+                // Curved edge: shows a compressed part of the photo from further away.
                 float rim = max(3.0, maxDepth * 0.55);
                 float edge = 1.0 - clamp(depth / rim, 0.0, 1.0);
                 float curve = edge * edge;
                 float2 bend = inward * curve * maxDepth * 2.2 * refraction;
 
-                // Innen leicht weichgezeichnet.
+                // Slightly blurred inside.
                 float3 glass = float3(0.0);
                 for (int i = 0; i < 12; i++) {
                     float a = float(i) * 2.39996;
                     float r = blur * sqrt((float(i) + 0.5) / 12.0);
                     glass += float3(background.eval(p + bend + float2(cos(a), sin(a)) * r).rgb) / 12.0;
                 }
-                // Am Rand scharf und mit leichtem Farbsaum wie bei echtem Glas.
+                // Sharp at the edge, with slight color fringing like real glass.
                 float3 sharp = float3(
                     background.eval(p + bend * 0.92).r,
                     background.eval(p + bend).g,
                     background.eval(p + bend * 1.08).b);
                 glass = mix(glass, sharp, smoothstep(0.1, 0.6, edge));
 
-                // Milchig: dunkle Bilder werden heller, fast weiße etwas dunkler.
+                // Milky: dark photos become lighter, nearly white ones slightly darker.
                 float grey = dot(glass, float3(0.299, 0.587, 0.114));
                 float bright = smoothstep(0.5, 0.9, grey);
                 float3 tint = float3(mix(1.0, 0.2, bright));
                 glass = mix(glass, tint, min(1.0, milk * (1.0 + 0.7 * bright)));
 
-                // Glanz nur auf Kanten, die zum Licht links oben zeigen, schwächer gegenüber.
+                // Highlights only on edges facing the light at the top left, weaker on the opposite side.
                 float facing = dot(-inward, float2(-0.6, -0.8));
                 float lit = facing > 0.0 ? pow(facing, 2.0) : 0.4 * pow(-facing, 3.0);
                 float line = 1.0 - smoothstep(0.8, 2.4, depth);

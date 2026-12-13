@@ -4,7 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 
-/** Ein kurzes Geräusch für jede Taste, beim Doppelklick klingen zwei Töne. */
+/** A short sound for every button. A double click plays two notes. */
 class ButtonSounds {
 
     private val clicks = mapOf(

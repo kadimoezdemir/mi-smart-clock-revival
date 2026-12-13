@@ -9,10 +9,10 @@ import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
 
-/** Spielt ein GIF in [view] ab, in Dauerschleife bis [stop]. Bei mehreren GIFs entscheidet der Zufall. */
+/** Plays a GIF in [view], looping until [stop]. Picks one at random if there are several. */
 class GifPlayer(private val view: ImageView, private val folder: File) {
 
-    /** Ab dem Tastendruck wahr, auch wenn das GIF noch lädt. */
+    /** True from the button press on, even while the GIF is still loading. */
     var isPlaying = false
         private set
 
@@ -24,7 +24,7 @@ class GifPlayer(private val view: ImageView, private val folder: File) {
         thread {
             val gif = load()
             view.post {
-                // Beim Laden schon wieder beendet oder neu gestartet?
+                // Stopped or restarted while loading?
                 if (!isPlaying || thisPlay != playCount) return@post
                 if (gif == null) {
                     isPlaying = false
@@ -51,12 +51,12 @@ class GifPlayer(private val view: ImageView, private val folder: File) {
         return try {
             ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)) as? AnimatedImageDrawable
         } catch (e: IOException) {
-            Log.w("Kiosk", "GIF nicht lesbar: ${file.name}", e)
+            Log.w("Kiosk", "Cannot read GIF: ${file.name}", e)
             null
         }
     }
 
-    /** Im Ordner selbst und in seinen Unterordnern, egal wie die heißen. */
+    /** In the folder itself and in its subfolders, whatever they are called. */
     private fun findGifs(): List<File> =
         folder.walk().maxDepth(2)
             .onEnter { !it.name.startsWith(".") }

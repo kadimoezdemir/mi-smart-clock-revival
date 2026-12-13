@@ -3,8 +3,8 @@ package dev.clockrevival.kiosk
 import kotlin.math.sqrt
 
 /**
- * Abstand jedes Pixels zum Rand der Form, in Pixeln. Außerhalb der Form 0.
- * Verfahren: Felzenszwalb & Huttenlocher, "Distance Transforms of Sampled Functions".
+ * Distance of every pixel to the edge of the shape, in pixels. 0 outside the shape.
+ * Algorithm: Felzenszwalb & Huttenlocher, "Distance Transforms of Sampled Functions".
  */
 fun distanceInside(inside: BooleanArray, width: Int, height: Int): FloatArray {
     val field = FloatArray(width * height) { if (inside[it]) FAR else 0f }
@@ -21,7 +21,7 @@ fun distanceInside(inside: BooleanArray, width: Int, height: Int): FloatArray {
 
 private const val FAR = 1e9f
 
-/** Quadratischer Abstand entlang einer Zeile oder Spalte, als untere Hülle von Parabeln. */
+/** Squared distance along a row or column, computed as the lower envelope of parabolas. */
 private fun transformLine(
     field: FloatArray, start: Int, step: Int, count: Int,
     line: FloatArray, parabolas: IntArray, borders: FloatArray,

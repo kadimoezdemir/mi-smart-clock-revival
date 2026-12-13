@@ -2,7 +2,7 @@ package dev.clockrevival.kiosk
 
 import android.content.SharedPreferences
 
-/** Was sich an der Glas-Uhr einstellen lässt. Größen im Verhältnis zur Ziffernhöhe. */
+/** Adjustable properties of the glass clock. Sizes are relative to the digit height. */
 enum class GlassSetting(val label: Int, val min: Float, val max: Float, val default: Float) {
     HEIGHT(R.string.glass_height, 0.35f, 0.95f, 0.72f),
     WIDTH(R.string.glass_width, 0.1f, 0.45f, 0.237f),
@@ -14,7 +14,7 @@ enum class GlassSetting(val label: Int, val min: Float, val max: Float, val defa
     SHINE(R.string.glass_shine, 0f, 1.4f, 0.69f),
 }
 
-/** Die Einstellungen der Glas-Uhr, dauerhaft gespeichert. */
+/** The glass clock settings, stored persistently. */
 class GlassStyle(private val preferences: SharedPreferences) {
 
     operator fun get(setting: GlassSetting): Float =

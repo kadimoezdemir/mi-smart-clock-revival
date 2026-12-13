@@ -12,21 +12,21 @@ import android.widget.SeekBar
 import android.widget.TextView
 import kotlin.math.roundToInt
 
-/** Regler für die Glas-Uhr, gedacht für die Maus im scrcpy-Fenster. */
+/** Sliders for the glass clock, meant to be used with the mouse in the scrcpy window. */
 class GlassPanel(context: Context, attrs: AttributeSet) : LinearLayout(context, attrs) {
 
     private lateinit var style: GlassStyle
     private lateinit var onChange: () -> Unit
     private val sliders = mutableMapOf<GlassSetting, SeekBar>()
 
-    /** Alles, was beim Ziehen eines Reglers verschwindet, damit die Uhr zu sehen ist. */
+    /** Everything that is hidden while dragging a slider, so the clock stays visible. */
     private val rows = mutableListOf<View>()
 
     init {
         orientation = VERTICAL
         background = ColorDrawable(BACKGROUND)
         setPadding(dp(10), dp(4), dp(10), dp(2))
-        // Klicks neben die Regler sollen hier enden.
+        // Clicks next to the sliders should end here.
         isClickable = true
     }
 

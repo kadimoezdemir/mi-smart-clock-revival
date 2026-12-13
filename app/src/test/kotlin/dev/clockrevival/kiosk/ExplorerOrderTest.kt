@@ -8,20 +8,20 @@ class ExplorerOrderTest {
     private fun sorted(vararg names: String) = names.sortedWith(ExplorerOrder)
 
     @Test
-    fun `Zahlen nach ihrem Wert`() {
+    fun `sorts numbers by value`() {
         assertEquals(
-            listOf("Uhr (1).jpg", "Uhr (2).jpg", "Uhr (10).jpg"),
-            sorted("Uhr (10).jpg", "Uhr (2).jpg", "Uhr (1).jpg"),
+            listOf("clock (1).jpg", "clock (2).jpg", "clock (10).jpg"),
+            sorted("clock (10).jpg", "clock (2).jpg", "clock (1).jpg"),
         )
     }
 
     @Test
-    fun `Groß- und Kleinschreibung egal`() {
-        assertEquals(listOf("apfel.jpg", "Birne.jpg", "kiwi.jpg"), sorted("kiwi.jpg", "Birne.jpg", "apfel.jpg"))
+    fun `ignores case`() {
+        assertEquals(listOf("apple.jpg", "Banana.jpg", "cherry.jpg"), sorted("cherry.jpg", "Banana.jpg", "apple.jpg"))
     }
 
     @Test
-    fun `Namen aus Zahlen und Buchstaben wie bei Downloads`() {
+    fun `mixed digits and letters as in downloaded files`() {
         assertEquals(
             listOf("0e0ae0b6.jpg", "01a0317f.jpg", "104f3109.jpg", "16230d31.jpg", "19293c06.jpg"),
             sorted("16230d31.jpg", "104f3109.jpg", "01a0317f.jpg", "19293c06.jpg", "0e0ae0b6.jpg"),
@@ -29,7 +29,7 @@ class ExplorerOrderTest {
     }
 
     @Test
-    fun `sehr lange Zahlen`() {
+    fun `very long numbers`() {
         assertEquals(
             listOf("a 99999999999999999999.jpg", "a 100000000000000000000.jpg"),
             sorted("a 100000000000000000000.jpg", "a 99999999999999999999.jpg"),
@@ -37,7 +37,7 @@ class ExplorerOrderTest {
     }
 
     @Test
-    fun `Umlaute wie ihr Grundbuchstabe`() {
+    fun `umlauts sort like their base letter`() {
         assertEquals(listOf("Apfel.jpg", "Äpfel.jpg", "Birne.jpg"), sorted("Birne.jpg", "Äpfel.jpg", "Apfel.jpg"))
     }
 }

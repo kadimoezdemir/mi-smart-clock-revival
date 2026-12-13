@@ -2,11 +2,11 @@ package dev.clockrevival.kiosk
 
 import android.view.KeyEvent
 
-/** Die drei Tasten oben auf der Uhr, von links nach rechts. */
+/** The three buttons on top of the clock, from left to right. */
 enum class ClockButton(private val keyCode: Int) {
     PREVIOUS(KeyEvent.KEYCODE_VOLUME_DOWN),
 
-    /** Meldet ab Werk POWER. Erst das Keylayout für mtk-pmic-keys macht daraus F9. */
+    /** Reports POWER by default. The key layout for mtk-pmic-keys turns it into F9. */
     MIDDLE(KeyEvent.KEYCODE_F9),
 
     NEXT(KeyEvent.KEYCODE_VOLUME_UP);

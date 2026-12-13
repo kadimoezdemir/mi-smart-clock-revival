@@ -1,31 +1,31 @@
 package dev.clockrevival.kiosk
 
 /**
- * Entscheidet anhand der Raumhelligkeit, ob Nacht ist. Bekommt einmal pro Sekunde den Wert des
- * Lichtsensors. Nacht ist erst, wenn es richtig dunkel ist, nicht schon bei gedämpftem Licht.
- * Ein langsamer Mittelwert gleicht das Rauschen aus, zwei verschiedene Schwellen und Wartezeiten
- * verhindern, dass die Anzeige in der Dämmerung oder bei Schatten flackert.
+ * Decides from the ambient light whether it is night. Receives the light sensor value once per
+ * second. Night means real darkness, not just dimmed light.
+ * A slow average smooths out sensor noise. Two different thresholds and delays keep the display
+ * from flickering at dusk or when a shadow passes.
  */
 class NightDetector {
 
     var isNight = false
         private set
 
-    /** Für die Helligkeit des Displays, folgt dem Licht schnell. */
+    /** For the display brightness, follows the light quickly. */
     var averageLux: Float? = null
         private set
 
-    /** Für die Nacht, langsam: Einzelne niedrige Werte im Halbdunkel sollen nicht reichen. */
+    /** For night detection, slow: single low values in dim light must not be enough. */
     private var darkness: Float? = null
 
-    /** Seit wann der Wert jenseits der Schwelle liegt, oder null. */
+    /** Since when the value has been past the threshold, or null. */
     private var crossedAtMs: Long? = null
 
     fun update(lux: Float, nowMs: Long): Boolean {
         val average = averageLux?.let { it + (lux - it) * SMOOTHING } ?: lux
         averageLux = average
-        // Beim Start wie bei gedämpftem Licht beginnen, ein einzelner Wert sagt noch nichts.
-        // Helles Licht begrenzen, sonst dauert es nach dem Ausschalten ewig, bis der Wert unten ist.
+        // Start as if the light were dimmed, a single value is not conclusive.
+        // Cap bright light, otherwise the average takes far too long to drop after the lights go out.
         val dim = lux.coerceAtMost(BRIGHT_LUX)
         val dark = darkness?.let { it + (dim - it) * NIGHT_SMOOTHING } ?: dim.coerceAtLeast(START_LUX)
         darkness = dark
@@ -45,9 +45,9 @@ class NightDetector {
     }
 
     private companion object {
-        // Auf der Uhr gemessen: Der Sensor meldet nur ganze Zahlen. Bei Lampenlicht am Abend sind es
-        // 2 bis 5 Lux, im Dunkeln 1 oder 0. Im Halbdunkel springt er zwischen 1 und 2, im Mittel 1,5.
-        // Nacht wird es also erst, wenn er fast nur noch 1 oder 0 meldet, nach etwa einer halben Minute.
+        // Measured on the device: the sensor only reports integers. Lamp light in the evening gives
+        // 2 to 5 lux, darkness 1 or 0. In dim light it jumps between 1 and 2, averaging 1.5.
+        // So night only starts once it reports almost nothing but 1 or 0, after about half a minute.
         const val NIGHT_LUX = 1.15f
         const val DAY_LUX = 1.3f
         const val START_LUX = 2f

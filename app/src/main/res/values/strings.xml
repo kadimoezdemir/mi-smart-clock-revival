@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Clock Kiosk</string>
-    <string name="date_format" translatable="false">d. MMMM</string>
-    <string name="brightness_auto">Automatische Helligkeit</string>
-    <string name="brightness_full">Volle Helligkeit</string>
-    <string name="no_photos">Keine Bilder in Pictures/Uhr</string>
-    <string name="no_gif">Kein GIF in Pictures/Uhr</string>
-    <string name="order_shuffled">Zufällige Reihenfolge</string>
-    <string name="order_by_name">Reihenfolge nach Name</string>
+    <string name="app_name" translatable="false">Clock Kiosk</string>
+    <string name="date_format">MMMM d</string>
+    <string name="brightness_auto">Automatic brightness</string>
+    <string name="brightness_full">Full brightness</string>
+    <string name="no_photos">No photos in Pictures/Uhr</string>
+    <string name="no_gif">No GIF in Pictures/Uhr</string>
+    <string name="order_shuffled">Shuffled</string>
+    <string name="order_by_name">Sorted by name</string>
     <string name="sync_running">Sync</string>
-    <string name="sync_nothing_new">Keine neuen Bilder</string>
+    <string name="sync_nothing_new">No new photos</string>
     <plurals name="sync_new_photos">
-        <item quantity="one">%d neues Bild</item>
-        <item quantity="other">%d neue Bilder</item>
+        <item quantity="one">%d new photo</item>
+        <item quantity="other">%d new photos</item>
     </plurals>
-    <string name="glass_height">Höhe</string>
-    <string name="glass_width">Breite</string>
-    <string name="glass_stroke">Dicke</string>
-    <string name="glass_gap">Abstand</string>
-    <string name="glass_milk">Milchigkeit</string>
-    <string name="glass_blur">Unschärfe</string>
-    <string name="glass_refraction">Lichtbrechung</string>
-    <string name="glass_shine">Glanz</string>
-    <string name="glass_reset">Zurücksetzen</string>
-    <string name="glass_done">Fertig</string>
+    <string name="glass_height">Height</string>
+    <string name="glass_width">Width</string>
+    <string name="glass_stroke">Stroke</string>
+    <string name="glass_gap">Spacing</string>
+    <string name="glass_milk">Milkiness</string>
+    <string name="glass_blur">Blur</string>
+    <string name="glass_refraction">Refraction</string>
+    <string name="glass_shine">Shine</string>
+    <string name="glass_reset">Reset</string>
+    <string name="glass_done">Done</string>
 </resources>

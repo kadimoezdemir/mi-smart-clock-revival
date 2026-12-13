@@ -1,4 +1,4 @@
 plugins {
-    // Kotlin ist ab AGP 9 eingebaut, ein eigenes Kotlin-Plugin ist nicht nötig.
+    // Kotlin support is built in since AGP 9, no separate Kotlin plugin is needed.
     id("com.android.application") version "9.5.3" apply false
 }

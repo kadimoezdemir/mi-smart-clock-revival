@@ -12,8 +12,8 @@ private const val SCREEN_WIDTH = 800
 private const val SCREEN_HEIGHT = 480
 
 /**
- * Lädt ein Bild so, dass es das Display füllt, und behält nur den mittleren Ausschnitt:
- * Die Uhr hat nur 1 GB RAM. Gedreht wird automatisch nach den EXIF-Daten.
+ * Loads a photo so that it fills the display and keeps only the center crop:
+ * the clock has just 1 GB of RAM. Rotation follows the EXIF data automatically.
  */
 @Throws(IOException::class)
 fun loadPhoto(file: File): Bitmap =

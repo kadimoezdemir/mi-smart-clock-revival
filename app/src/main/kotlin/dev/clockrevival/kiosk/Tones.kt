@@ -5,12 +5,12 @@ import kotlin.math.exp
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Ein kurzer, weicher Ton wie von einem Holzstab, der [start] Sekunden nach dem Anfang anklingt. */
+/** A short, soft tone like a wooden bar, starting [start] seconds after the beginning. */
 class Note(val frequency: Double, val start: Double = 0.0, val decay: Double = 0.03)
 
 const val SAMPLE_RATE = 48_000
 
-/** Berechnet die Töne, so braucht die App keine Klangdateien. */
+/** Computes the tones, so the app needs no audio files. */
 fun tones(vararg notes: Note): ShortArray {
     val end = notes.maxOf { it.start + it.decay * 8 }
     val sound = DoubleArray((end * SAMPLE_RATE).toInt()) { i ->
@@ -21,7 +21,7 @@ fun tones(vararg notes: Note): ShortArray {
     return ShortArray(sound.size) { i -> (sound[i] / loudest * 0.6 * Short.MAX_VALUE).toInt().toShort() }
 }
 
-/** Fast nur der Grundton und ein weicher Anschlag, damit es dumpf klingt. */
+/** Almost only the fundamental and a soft attack, for a muted sound. */
 private fun pluck(note: Note, time: Double): Double {
     fun wave(multiple: Double, decay: Double) =
         sin(2 * PI * note.frequency * multiple * time) * exp(-time / decay)

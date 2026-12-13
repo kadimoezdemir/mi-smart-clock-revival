@@ -11,15 +11,15 @@ import kotlin.math.abs
 import kotlin.math.ln
 
 /**
- * Regelt die Helligkeit nach dem Lichtsensor. [onChange] läuft im Haupt-Thread und
- * bekommt die Helligkeit von 0 bis 1 und ob der Nachtmodus gilt.
+ * Controls the brightness based on the light sensor. [onChange] runs on the main thread and
+ * receives the brightness from 0 to 1 and whether night mode is active.
  */
 class Brightness(
     private val sensors: SensorManager,
     private val onChange: (level: Float, isNight: Boolean) -> Unit,
 ) : SensorEventListener {
 
-    /** Volle Helligkeit statt automatischer. Im Dunkeln gilt trotzdem der Nachtmodus. */
+    /** Full instead of automatic brightness. Night mode still applies in the dark. */
     var alwaysFull = false
         private set
 
@@ -29,7 +29,7 @@ class Brightness(
     private var level = Float.NaN
     private var isNight = false
 
-    /** Bis dahin bleibt die Diashow an, auch wenn es dunkel ist. */
+    /** Until then the slideshow stays on, even in the dark. */
     private var awakeUntil = 0L
 
     fun start() {
@@ -49,7 +49,7 @@ class Brightness(
         update()
     }
 
-    /** Nach einem Tastendruck: [WAKE_MS] lang kein Nachtmodus, mit jedem weiteren Druck von vorn. */
+    /** After a button press: no night mode for [WAKE_MS], restarting with every further press. */
     fun keepAwake() {
         awakeUntil = SystemClock.elapsedRealtime() + WAKE_MS
         update()
@@ -61,7 +61,7 @@ class Brightness(
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
 
-    // Der Sensor meldet sich nur bei Änderungen, die Wartezeiten brauchen aber einen Takt.
+    // The sensor only reports changes, but the delays need a steady tick.
     private fun tick() {
         lux?.let { nightDetector.update(it, SystemClock.elapsedRealtime()) }
         update()
@@ -82,7 +82,7 @@ class Brightness(
         onChange(level, isNight)
     }
 
-    // Logarithmisch, weil das Auge Helligkeit auch so wahrnimmt.
+    // Logarithmic, because that is how the eye perceives brightness.
     private fun dayLevel(lux: Float): Float =
         (ln(1 + lux) / ln(1 + FULL_LUX)).coerceIn(MIN_DAY_LEVEL, 1f)
 

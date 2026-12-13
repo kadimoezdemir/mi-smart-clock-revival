@@ -1,8 +1,8 @@
 # ---------------------------------------------------------------
-# Nie ins öffentliche Repo: Firmware, Backups, Schlüssel, Privates
+# Never commit: firmware, backups, keys, private data
 # ---------------------------------------------------------------
 
-# Firmware-Images und eMMC-Dumps
+# Firmware images and eMMC dumps
 *.bin
 *.img
 *.img.*
@@ -12,7 +12,7 @@
 *.gpt
 SHA256SUMS*
 
-# Archive (GSI-Downloads, Firmware-Pakete)
+# Archives (GSI downloads, firmware packages)
 *.xz
 *.7z
 *.rar
@@ -21,7 +21,7 @@ SHA256SUMS*
 *.tar.*
 *.tgz
 
-# Backup-Ordner
+# Backup folders
 [Bb]ackup/
 [Bb]ackups/
 [Bb]ackup[-_]*/
@@ -29,7 +29,7 @@ SHA256SUMS*
 [Dd]umps/
 [Ff]irmware/
 
-# ADB-Schlüssel und Signaturschlüssel
+# ADB keys and signing keys
 adbkey*
 *.jks
 *.keystore
@@ -38,14 +38,14 @@ adbkey*
 *.pk8
 keystore.properties
 
-# Logs und Geräteauszüge (können Seriennummer, MAC usw. enthalten)
+# Logs and device dumps (may contain serial numbers, MAC addresses etc.)
 *.log
 logcat*
 bugreport*
 getprop*.txt
 dumpsys*.txt
 
-# Private Diashow-Bilder (Fotos für die Doku gehören nach docs/images/)
+# Private slideshow photos (photos for the documentation belong in docs/images/)
 /[Uu]hr/
 /[Bb]ilder/
 /[Pp]ictures/
@@ -73,7 +73,7 @@ local.properties
 *.iml
 
 # ---------------------------------------------------------------
-# Betriebssystem, Editor, Werkzeuge
+# Operating system, editor, tools
 # ---------------------------------------------------------------
 Thumbs.db
 Desktop.ini

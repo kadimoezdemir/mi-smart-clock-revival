@@ -35,7 +35,7 @@ class MainActivity : Activity() {
     private lateinit var sounds: ButtonSounds
     private val gestures = ButtonGestures()
 
-    /** Macht das Blättern rückgängig, falls sich der Tastendruck als Teil von etwas anderem herausstellt. */
+    /** Reverts the photo change if the press turns out to be part of another gesture. */
     private var undoPress: (() -> Unit)? = null
     private var isNight = false
     private val handler = Handler(Looper.getMainLooper())
@@ -46,7 +46,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        @Suppress("DEPRECATION") // erst ab API 35 ersetzt, die Uhr hat 33
+        @Suppress("DEPRECATION") // replaced in API 35, the clock runs API 33
         window.setDecorFitsSystemWindows(false)
         setContentView(R.layout.activity_main)
 
@@ -98,8 +98,8 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Der Touchscreen ist defekt und meldet Berührungen, die es nicht gibt. Deshalb zählt er nicht.
-     * Die Maus im scrcpy-Fenster kommt nicht von ihm und funktioniert weiter.
+     * The touchscreen is defective and reports touches that never happened, so it is ignored.
+     * Mouse input from the scrcpy window has a different source and keeps working.
      */
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         val device = event.device
@@ -119,14 +119,14 @@ class MainActivity : Activity() {
         return true
     }
 
-    // Auch das Loslassen abfangen, sonst reagiert die Lautstärkeregelung von Android darauf.
+    // Consume the release as well, otherwise Android's volume control reacts to it.
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
         val button = ClockButton.fromKeyCode(keyCode) ?: return super.onKeyUp(keyCode, event)
         gestures.onUp(button)
         return true
     }
 
-    // Ein Rechtsklick im scrcpy-Fenster kommt als "Zurück" an und öffnet die Regler für die Glas-Uhr.
+    // A right click in the scrcpy window arrives as "Back" and opens the sliders for the glass clock.
     @Suppress("OVERRIDE_DEPRECATION")
     override fun onBackPressed() {
         if (glassPanel.visibility == View.VISIBLE) {
@@ -140,7 +140,7 @@ class MainActivity : Activity() {
     }
 
     private fun onButton(button: ClockButton, time: Long) {
-        // Nachts weckt der erste Druck nur die Uhr, verstellt wird noch nichts.
+        // At night the first press only wakes the clock and changes nothing else.
         val wasNight = isNight
         brightness.keepAwake()
         if (wasNight) {
@@ -156,11 +156,11 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Einmal drücken: sofort blättern. Schnell zweimal: zurück zum alten Bild und GIF oder Reihenfolge ändern. */
+    /** Single press: change the photo right away. Double press: restore the photo, then start the GIF or change the order. */
     private fun onOuterButton(button: ClockButton, press: Press) {
         val next = button == ClockButton.NEXT
         if (press == Press.DOUBLE) {
-            // Hat der erste Klick ein GIF beendet, ist der zweite ohne Wirkung.
+            // If the first click stopped a GIF, the second one has no effect.
             val undo = takeUndo() ?: return
             undo()
             if (next) gifPlayer.play(onFailed = { showMessage(getString(R.string.no_gif)) }) else toggleShuffled()
@@ -176,7 +176,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Einmal drücken: Helligkeit. Schnell zweimal: Ansicht wechseln. */
+    /** Single press: brightness. Double press: switch the view. */
     private fun onMiddleButton(press: Press) {
         handler.removeCallbacks(middlePressedOnce)
         if (press == Press.DOUBLE) {
@@ -203,7 +203,7 @@ class MainActivity : Activity() {
     }
 
     private fun onSynced(newPhotos: List<File>) {
-        // Inzwischen dunkel oder nicht mehr im Vordergrund?
+        // Dark by now, or no longer in the foreground?
         if (isNight || !hasWindowFocus()) return
         if (newPhotos.isEmpty()) {
             showMessage(getString(R.string.sync_nothing_new))

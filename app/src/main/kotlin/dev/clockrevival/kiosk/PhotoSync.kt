@@ -9,9 +9,9 @@ import java.io.File
 import kotlin.concurrent.thread
 
 /**
- * Wartet auf neue Bilder. Übertragen werden sie von Syncthing, die App selbst braucht kein Netzwerk.
+ * Waits for new photos. Syncthing transfers them, the app itself needs no network access.
  *
- * [onDone] läuft im Haupt-Thread und bekommt die seit dem letzten Mal neuen Bilder.
+ * [onDone] runs on the main thread and receives the photos added since the last time.
  */
 class PhotoSync(
     private val context: Context,
@@ -23,7 +23,7 @@ class PhotoSync(
     private var isRunning = false
 
     init {
-        // Beim allerersten Start sind nicht alle Bilder neu.
+        // On the very first start, existing photos do not count as new.
         if (!preferences.contains(KNOWN)) folder.photos().takeIf { it.isNotEmpty() }?.let(::remember)
     }
 
@@ -40,7 +40,7 @@ class PhotoSync(
         }
     }
 
-    /** Android hält nach dem Einschalten das Startsignal für Syncthing zurück, bis jemand die App weckt. */
+    /** After booting, Android holds back the start signal for Syncthing until something wakes the app. */
     fun wakeSyncthing() = context.sendBroadcast(
         Intent("$SYNCTHING.action.START")
             .setClassName(SYNCTHING, "com.nutomic.syncthingandroid.receiver.AppConfigReceiver"),
@@ -74,7 +74,7 @@ class PhotoSync(
         const val SYNCTHING = "com.github.catfriend1.syncthingfork"
         const val KNOWN = "known"
 
-        /** Der PC meldet neue Bilder erst nach rund 10 Sekunden, kurz nach dem Einschalten noch später. */
+        /** The PC announces new photos only after about 10 seconds, even later right after booting. */
         const val FIRST_PHOTO_MS = 30_000L
         const val NEXT_PHOTO_MS = 4_000L
         const val MAX_MS = 120_000L

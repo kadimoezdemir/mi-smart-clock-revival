@@ -14,39 +14,39 @@ class ButtonGesturesTest {
         gestures.onDown(button, time).also { gestures.onUp(button) }
 
     @Test
-    fun `langsames Drücken zählt einzeln`() {
+    fun `slow presses count individually`() {
         assertEquals(Press.SINGLE, tap(NEXT, 1000))
         assertEquals(Press.SINGLE, tap(NEXT, 1400))
         assertEquals(Press.SINGLE, tap(PREVIOUS, 1900))
     }
 
     @Test
-    fun `nach einem Doppelklick beginnt alles von vorn`() {
+    fun `detection starts over after a double click`() {
         assertEquals(Press.SINGLE, tap(PREVIOUS, 1000))
         assertEquals(Press.DOUBLE, tap(PREVIOUS, 1200))
         assertEquals(Press.SINGLE, tap(PREVIOUS, 1400))
     }
 
     @Test
-    fun `die mittlere Taste hat mehr Zeit für den Doppelklick`() {
+    fun `middle button allows more time for a double click`() {
         assertEquals(Press.SINGLE, tap(MIDDLE, 1000))
         assertEquals(Press.DOUBLE, tap(MIDDLE, 1450))
     }
 
     @Test
-    fun `beide äußeren Tasten zusammen`() {
+    fun `both outer buttons together`() {
         assertEquals(Press.SINGLE, gestures.onDown(PREVIOUS, 1000))
         assertEquals(Press.BOTH_OUTER, gestures.onDown(NEXT, 1300))
     }
 
     @Test
-    fun `fast gleichzeitig angetippt gilt auch als zusammen`() {
+    fun `almost simultaneous taps count as together`() {
         assertEquals(Press.SINGLE, tap(NEXT, 1000))
         assertEquals(Press.BOTH_OUTER, tap(PREVIOUS, 1100))
     }
 
     @Test
-    fun `die mittlere Taste gehört nie dazu`() {
+    fun `middle button is never part of it`() {
         assertEquals(Press.SINGLE, gestures.onDown(NEXT, 1000))
         assertEquals(Press.SINGLE, gestures.onDown(MIDDLE, 1050))
     }

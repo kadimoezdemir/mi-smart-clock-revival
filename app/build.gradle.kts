@@ -8,13 +8,13 @@ android {
 
     defaultConfig {
         applicationId = "dev.clockrevival.kiosk"
-        // Die App läuft nur auf der Uhr, und die hat Android 13.
+        // The app only runs on the clock, which has Android 13.
         minSdk = 33
         targetSdk = 33
         versionCode = 17
         versionName = "0.13.1"
 
-        // Die Uhr kann nur 32 Bit.
+        // The clock only supports 32 bit.
         ndk {
             abiFilters += "armeabi-v7a"
         }
@@ -29,12 +29,12 @@ android {
     }
 
     lint {
-        // Betrifft nur den Play Store, dort landet die App nicht.
+        // Only relevant for the Play Store, where this app is not published.
         disable += "ExpiredTargetSdkVersion"
     }
 }
 
-// Absichtlich keine Bibliotheken in der App: Das Android-Framework reicht, und die Uhr hat nur 1 GB RAM.
+// Deliberately no libraries in the app: the Android framework is enough, and the clock has only 1 GB of RAM.
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }

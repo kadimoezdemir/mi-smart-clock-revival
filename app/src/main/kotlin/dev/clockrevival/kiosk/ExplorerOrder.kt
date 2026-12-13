@@ -4,8 +4,8 @@ import java.text.Collator
 import java.util.Locale
 
 /**
- * Sortiert Dateinamen wie der Windows-Explorer: Zahlen nach ihrem Wert, also "Bild 2" vor "Bild 10",
- * Groß- und Kleinschreibung egal. So kommen die Bilder in der Reihenfolge, die man am PC sieht.
+ * Sorts file names like Windows Explorer: numbers by value, so "Photo 2" comes before "Photo 10",
+ * ignoring case. The photos appear in the same order as on the PC.
  */
 object ExplorerOrder : Comparator<String> {
 
@@ -24,7 +24,7 @@ object ExplorerOrder : Comparator<String> {
 
     private fun compareChunks(a: String, b: String): Int {
         if (!a[0].isDigit() || !b[0].isDigit()) return collator.compare(a, b)
-        // Zahlen beliebiger Länge ohne Umweg über Long vergleichen.
+        // Compares numbers of any length without converting them to Long.
         val x = a.trimStart('0')
         val y = b.trimStart('0')
         return if (x.length != y.length) x.length - y.length else x.compareTo(y)
